@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://multilingual-agri-ai-agent.onrender.com"><img alt="Live demo" src="https://img.shields.io/badge/%E2%96%B6%20Live%20demo-Render-D9A441?style=for-the-badge&labelColor=08090A"></a>
   <a href="https://colab.research.google.com/github/sehscape/Multilingual-Agri-AI-Agent/blob/main/notebooks/run_full_app_colab.ipynb"><img alt="Open in Colab" src="https://img.shields.io/badge/Full%20app-Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white&labelColor=08090A"></a>
-  <a href="#-quality--results"><img alt="Tests" src="https://img.shields.io/badge/checks-400%20passing-2EA44F?style=for-the-badge&labelColor=08090A"></a>
+  <a href="#-quality--results"><img alt="Tests" src="https://img.shields.io/badge/checks-402%20passing-2EA44F?style=for-the-badge&labelColor=08090A"></a>
 </p>
 
 <p align="center">
@@ -322,9 +322,9 @@ a browser test that presses every button of the web app in a real Chrome:
 
 ```mermaid
 pie showData
-    title 400 automated checks, all passing
+    title 402 automated checks, all passing
     "Crop & scheme knowledge base" : 92
-    "Spray / irrigate verdicts" : 48
+    "Spray / irrigate verdicts" : 50
     "Voice journeys in 4 languages" : 80
     "Every button, in a real browser" : 35
     "LangChain agent + fallback" : 34

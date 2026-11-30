@@ -82,18 +82,24 @@ def _rainy(hour: dict) -> bool:
 
 
 def _spray_window(hours: list[dict]) -> Optional[datetime]:
-    """The first daylight hour that is calm and cool with 6 dry hours after it."""
-    for i, hour in enumerate(hours[:30]):
+    """The first calm, cool hour with 6 dry hours after it — in the morning
+    (6–10) or evening (4–6 pm) if there is one, else any daylight hour."""
+    def good(i: int, hour: dict, clock) -> bool:
         after = hours[i:i + SPRAY_DRY_HOURS]
-        if (6 <= hour["when"].hour <= 18 and len(after) == SPRAY_DRY_HOURS
-                and not any(_rainy(h) for h in after) and hour["wind"] <= WIND_CARE
-                and (hour["temp"] is None or hour["temp"] <= 32)):
-            return hour["when"]
+        return (hour["when"].hour in clock and len(after) == SPRAY_DRY_HOURS
+                and not any(_rainy(h) for h in after) and round(hour["wind"]) <= WIND_CARE
+                and (hour["temp"] is None or hour["temp"] <= 32))
+
+    for clock in ({6, 7, 8, 9, 10, 16, 17, 18}, set(range(6, 19))):
+        hit = next((h["when"] for i, h in enumerate(hours[:30]) if good(i, h, clock)), None)
+        if hit:
+            return hit
     return None
 
 
 def _spray(now: datetime, hours: list[dict], cur: dict) -> dict:
-    wind = _num(cur.get("wind_speed_10m")) or (hours[0]["wind"] if hours else 0.0)
+    # Compare the wind as it is shown to the farmer ("10 km/h" is not over 10).
+    wind = round(_num(cur.get("wind_speed_10m")) or (hours[0]["wind"] if hours else 0.0))
     temp = _num(cur.get("temperature_2m"))
     raining = (_num(cur.get("precipitation")) or 0) >= 0.2 or cur.get("weather_code") in _RAIN_CODES
     wet = next((h for h in hours[:SPRAY_DRY_HOURS] if _rainy(h)), None)

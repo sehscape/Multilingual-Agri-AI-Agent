@@ -96,6 +96,11 @@ def main() -> None:
           f"{level} {why} {best}")
     level, why, _ = verdict(forecast(), "spray")
     check("calm, dry, 26°C at 9 am → good to spray", level == "yes" and why == ["calm"], f"{level} {why}")
+    level, why, _ = verdict(forecast(wind=10.4), "spray")
+    check("10.4 km/h is shown as 10 → not 'over 10', good to spray", level == "yes", f"{level} {why}")
+    _, _, adv = verdict(forecast(now="2026-11-30T11:10", wind=6, rain={1: 1.0}), "spray")
+    best = adv["spray"]["best"]
+    check("best time prefers the evening (4–6 pm) over midday", best and best.hour == 16, str(best))
     level, why, _ = verdict(forecast(wind=22, gust={h: 22 for h in range(40)}), "spray")
     check("windy all day and night → 'no good time in the next day'", "no_window" in why, str(why))
 
