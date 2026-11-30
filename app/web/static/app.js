@@ -293,6 +293,16 @@ function cropCard(c) {
     `<div class="progress-label"><span>0</span><span>${escapeHtml(String(total))} ${escapeHtml(t("web_days"))}</span></div></section>`;
 }
 
+// "Can I spray / irrigate today?" — the verdicts, already in the farmer's language.
+function fieldworkCard(f) {
+  const rows = (f.items || []).map((it) =>
+    `<div class="fw-row fw--${escapeHtml(it.level)}"><span class="fw-ic">${icon(it.kind === "spray" ? "spray" : "drop")}</span>` +
+    `<div class="fw-body"><div class="fw-top"><b>${escapeHtml(it.title)}</b><span class="fw-pill">${escapeHtml(it.verdict)}</span></div>` +
+    (it.reasons || []).map((r) => `<p>${escapeHtml(r)}</p>`).join("") +
+    (it.best ? `<p class="fw-best">${icon("clock")}${escapeHtml(it.best)}</p>` : "") + `</div></div>`).join("");
+  return `<section class="card card--fieldwork"><div class="card-head"><span>${icon("sun")}${escapeHtml(f.title)}</span></div>${rows}</section>`;
+}
+
 function schemeCard(names) {
   return `<section class="card card--scheme"><div class="card-head"><span>${icon("landmark")}${escapeHtml(t("web_source"))}</span></div>` +
     `<div class="doc-chips">${names.map((n) => `<span class="doc-chip">📄 ${escapeHtml(n)}</span>`).join("")}</div></section>`;
@@ -305,7 +315,8 @@ function showAnswer(row, data, question) {
     .filter(([key]) => tools[key])
     .map(([, ic, label]) => `<span class="src">${icon(ic)}${escapeHtml(t(label))}</span>`).join("");
   const cards = data.cards || {};
-  const cardHtml = [cards.weather ? weatherCard(cards.weather) : "", cards.crop ? cropCard(cards.crop) : "",
+  const cardHtml = [cards.fieldwork ? fieldworkCard(cards.fieldwork) : "",
+                    cards.weather ? weatherCard(cards.weather) : "", cards.crop ? cropCard(cards.crop) : "",
                     cards.schemes && cards.schemes.length ? schemeCard(cards.schemes) : ""].join("");
 
   const reply = row.querySelector(".reply");

@@ -36,6 +36,13 @@ SCHEME_SEARCH_TERMS = knowledge.search_terms()
 # ── Rule-engine vocabulary ────────────────────────────────────────────────────
 _SOW_KW = ("sow", "sowing", "seed rate", "बुवाई", "बुआई", "बोवाई", "पेरणी", "ਬਿਜਾਈ")
 _HARVEST_KW = ("harvest", "कटाई", "काढणी", "ਵਾਢੀ")
+# "Can I spray / irrigate today?" — field work that depends on the next hours' weather.
+_SPRAY_KW = ("spray", "छिड़काव", "छिडकाव", "छिड़क", "छिडक", "स्प्रे", "फवारणी", "फवार",
+             "ਛਿੜਕਾਅ", "ਛਿੜਕ", "ਸਪਰੇ")
+_WATER_KW = ("irrigat", "water the", "water my", "watering", "सिंचाई", "पानी", "सिंचन", "पाणी",
+             "ਸਿੰਚਾਈ", "ਪਾਣੀ")
+_WHEN_EN = re.compile(r"\b(today|now|tonight|this (?:morning|evening|afternoon)|tomorrow)\b")
+_WHEN_WORDS = ("आज", "अभी", "अब", "कल", "आत्ता", "आता", "उद्या", "ਅੱਜ", "ਹੁਣ", "ਕੱਲ੍ਹ", "ਕੱਲ")
 _GREETINGS = ("hello", "hi", "hey", "namaste", "namaskar", "thank", "thanks", "bye",
               "नमस्ते", "नमस्कार", "धन्यवाद", "शुक्रिया", "राम राम",
               "ਸਤ ਸ੍ਰੀ ਅਕਾਲ", "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ", "ਧੰਨਵਾਦ")
@@ -69,6 +76,7 @@ class Understanding:
     scheme: Optional[str] = None
     wants_crop_advice: bool = False
     advice_topic: Optional[str] = None
+    field_work: Optional[str] = None       # "can I spray / irrigate today?": spray | irrigate | both
     engine: str = "rules"                  # which engine understood it
 
     @property
@@ -131,6 +139,19 @@ def _advice_topic(text: str) -> str:
     return "general"
 
 
+def _field_work(text: str) -> Optional[str]:
+    """'spray', 'irrigate' or 'both' when the farmer asks whether to do it
+    now — spraying always depends on the next hours' weather; watering does
+    when the question is about today/tomorrow or the rain."""
+    low = StubLLM._normalize(text)
+    spray = any(w in low for w in _SPRAY_KW)
+    timely = (bool(_WHEN_EN.search(low)) or _word_starts(low, _WHEN_WORDS)
+              or any(w in low for w in StubLLM._WEATHER_KW if w != "spray")
+              or any(w in low for w in StubLLM._REG_WEATHER_KW))
+    water = timely and any(w in low for w in _WATER_KW)
+    return "both" if spray and water else "spray" if spray else "irrigate" if water else None
+
+
 def _english_place(text: str) -> Optional[str]:
     """'…rain in Shirur tomorrow' → 'Shirur' (English text only)."""
     # A place name is Capitalised ("Shirur"), not an acronym ("PM", "KCC").
@@ -173,6 +194,9 @@ def understand_with_rules(text: str, english: Optional[str] = None,
     )
     if not u.crop and mention and not mention.known:
         u.crop, u.wants_crop_advice = mention.label, True
+    u.field_work = _field_work(routing)
+    if u.field_work:
+        u.wants_weather = True
     if u.location and not (u.wants_weather or u.wants_scheme or u.wants_crop_advice):
         u.wants_weather = True
     if u.wants_crop_advice:
@@ -214,6 +238,7 @@ def merge_followup(prev: Understanding, new: Understanding, missing: list[str],
     merged.wants_weather |= new.wants_weather
     merged.wants_scheme |= new.wants_scheme
     merged.scheme = merged.scheme or new.scheme
+    merged.field_work = merged.field_work or new.field_work
     merged.topic = "farming"
     merged.english = f"{prev.english} {new.english}".strip()
     merged.engine = f"{new.engine}+follow-up"
@@ -261,7 +286,8 @@ Return ONLY a JSON object with these keys:
 "wants_scheme": true if they ask about a government scheme, subsidy, loan, insurance or money support.
 "scheme": one of {scheme_ids}, "other" or null.
 "wants_crop_advice": true if they ask how to grow or look after a crop: fertilizer, water, pests, disease, weeds, yellow leaves, sowing or harvest.
-"advice_topic": "fertilizer", "irrigation", "pest_disease", "sowing", "harvest", "general" or null.""".format(
+"advice_topic": "fertilizer", "irrigation", "pest_disease", "sowing", "harvest", "general" or null.
+"field_work": "spray" if they ask whether it is a good time to spray (now, today, tomorrow), "irrigate" if they ask whether to irrigate or water the field now, today or tomorrow, "both" for both, else null.""".format(
     crops=_crop_list(), schemes=_scheme_list(),
     crop_ids=", ".join(f'"{name}"' for name in knowledge.crops()),
     scheme_ids=", ".join(f'"{sid}"' for sid in knowledge.scheme_ids()))
@@ -316,8 +342,12 @@ def _parse_llm_json(raw: str, fallback_english: str) -> Understanding:
         scheme=scheme if scheme in SCHEMES + ("other",) else None,
         wants_crop_advice=_as_bool(data.get("wants_crop_advice")),
         advice_topic=advice if advice in _ADVICE_TOPICS else None,
+        field_work=work if (work := _as_text(data.get("field_work"))) in ("spray", "irrigate", "both")
+        else None,
         engine="llm",
     )
+    if u.field_work:
+        u.wants_weather = True
     if u.wants_anything:
         u.topic = "farming"
     if u.crop and u.topic == "farming" and not u.wants_anything:
@@ -373,6 +403,10 @@ def understand(text: str, lang: str, saved_location: Optional[str] = None,
                 if u.crop_age_days is None:
                     u.crop_age_days = rules.crop_age_days
                 u.location = u.location or rules.location
+                if rules.field_work and u.field_work != "both":
+                    u.field_work = ("both" if u.field_work and u.field_work != rules.field_work
+                                    else rules.field_work)
+                    u.wants_weather = True
                 if u.wants_scheme and u.scheme in (None, "other") and rules.scheme not in (None, "other"):
                     u.scheme = rules.scheme        # "सोलर पंप" → pm_kusum, even if the model said "other"
             u.saved_location = u.saved_location or _english_city(saved_location)

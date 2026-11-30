@@ -415,8 +415,16 @@ def _pipeline_iter(audio, text_query, location, lang, pending=None, speak=True):
         yield from reply_only(plan.reply, detected_key, heard, u.english, intent,
                           keep=_pending(u, plan))
         return
-    if (bool(state.weather_data), bool(state.scheme_docs)) != had:
-        generate_answer(state, _get_llm())  # the fallback answer, minus what was dropped
+    if plan.field_work and (state.weather_data or {}).get("raw"):
+        # "Can I spray / irrigate today?" — a verdict from the hourly forecast.
+        from app.tools.field_work import advise, english_facts
+        state.field_work = advise(state.weather_data["raw"], plan.field_work)
+        if state.field_work:
+            facts = english_facts(state.field_work)
+            state.weather_data["context"] = f"{state.weather_data['context']}\n\n{facts}"
+            trace.append("[Field work] " + " | ".join(line.strip() for line in facts.splitlines()[1:]))
+    if (bool(state.weather_data), bool(state.scheme_docs)) != had or state.field_work:
+        generate_answer(state, _get_llm())  # the fallback answer, with what changed
 
     # ── 4. The answer, in the farmer's language ──────────────────────────────
     answer, answer_lang = None, lang
@@ -718,6 +726,9 @@ def _cards(state, lang: str) -> dict:
     the forecast, the crop's growth stage, and the scheme documents used."""
     import re
     cards = {}
+    if state.field_work:
+        from app.tools.field_work import card
+        cards["fieldwork"] = card(state.field_work, lang)
     weather = state.weather_data or {}
     if weather.get("raw"):
         from app.tools.weather_tool import forecast_card
@@ -1382,7 +1393,7 @@ _HEAD = """
 # English, so the examples are too.
 _TYPED_EXAMPLES = [
     "My wheat is 40 days old, which fertiliser should I apply?",
-    "Will it rain in Nashik tomorrow? Should I irrigate my paddy?",
+    "Can I spray my cotton in Nashik today?",
     "How do I apply for the PM-Kisan scheme?",
     "The leaves on my tomato plants are turning yellow.",
 ]

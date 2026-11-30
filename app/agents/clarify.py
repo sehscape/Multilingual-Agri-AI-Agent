@@ -56,6 +56,7 @@ class RequestPlan:
     days: Optional[int] = None
     location: Optional[str] = None
     scheme_query: str = ""
+    field_work: Optional[str] = None      # spray | irrigate | both: a verdict from the forecast
     issues: list = field(default_factory=list)
     reply: Optional[str] = None           # set when the whole reply is a message
 
@@ -104,6 +105,8 @@ def plan_request(u: Understanding, lang: str) -> RequestPlan:
                 p.issues.append(Issue("ask_age_check",
                                       {"crop": name, "days": days, "total": total},
                                       missing="age"))
+            elif days is None and u.field_work and u.advice_topic in _AGE_NEEDED:
+                pass   # "can I irrigate my wheat today?" — the forecast answers it, no age needed
             elif days is None and u.advice_topic in _AGE_NEEDED:
                 p.issues.append(Issue("ask_age", {"crop": name}, missing="age",
                                       note_key="note_age_for_exact"))
@@ -114,6 +117,7 @@ def plan_request(u: Understanding, lang: str) -> RequestPlan:
     if u.wants_weather:
         if u.weather_place:
             p.run_weather, p.location = True, u.weather_place
+            p.field_work = u.field_work
         else:
             p.issues.append(Issue("ask_location", missing="location"))
 

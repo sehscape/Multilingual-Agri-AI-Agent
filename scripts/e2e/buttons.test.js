@@ -144,6 +144,14 @@ const isOpen = (p, id) => p.locator(id).evaluate((d) => d.open);
   await waitAnswer(p);
   check("📍 chip asks the same question for the GPS position → weather card", (await lastBot(p).locator(".card--weather").count()) === 1);
 
+  // ── "Can I spray / irrigate today?" → a verdict card from the hourly forecast ──
+  await p.locator("#input").fill("Can I spray and irrigate today?");
+  await p.locator("#sendBtn").click();
+  await waitAnswer(p);
+  const verdicts = await lastBot(p).locator(".card--fieldwork .fw-pill").allInnerTexts();
+  check("'spray / irrigate today?' → field-work card with both verdicts", verdicts.length === 2
+        && /spray/i.test(verdicts[0]) && /(irrigat|wait)/i.test(verdicts[1]), verdicts.join(" | "));
+
   // ── A failure, then Retry ──
   await p.route("**/api/ask", (route) => route.fulfill({ status: 500, contentType: "application/json", body: '{"error":"test failure"}' }), { times: 1 });
   await p.locator("#input").fill("How do I apply for PM-KISAN?");

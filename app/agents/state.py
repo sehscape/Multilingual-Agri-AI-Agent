@@ -36,6 +36,7 @@ class AgentState:
 
     # ── Tool outputs (all in English) ─────────────────────────────────────────
     weather_data: Optional[dict] = None
+    field_work: Optional[dict] = None      # "can I spray / irrigate today?" verdicts
     crop_data: Optional[dict] = None
     scheme_docs: List[dict] = field(default_factory=list)
 

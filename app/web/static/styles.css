@@ -308,6 +308,21 @@ a { color: var(--primary); }
 .progress i { position: absolute; inset: 0 auto 0 0; border-radius: 999px;
               background: linear-gradient(90deg, var(--primary), var(--accent)); }
 .progress-label { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: var(--muted); }
+/* "Can I spray / irrigate today?" */
+.fw-row { display: flex; gap: 12px; padding: 12px 0 2px; border-top: 1px solid var(--line); }
+.fw-row:first-of-type { border-top: 0; padding-top: 2px; }
+.fw-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; }
+.fw-ic .ic { width: 21px; height: 21px; }
+.fw-body { flex: 1; min-width: 0; }
+.fw-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.fw-top b { font-size: 15.5px; }
+.fw-pill { padding: 3px 11px; border-radius: 999px; font-size: 13.5px; font-weight: 800; }
+.fw-body p { margin: 5px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.fw-body .fw-best { display: flex; align-items: center; gap: 6px; color: var(--text); font-weight: 700; }
+.fw-best .ic { flex: none; width: 15px; height: 15px; }
+.fw--yes .fw-ic, .fw--yes .fw-pill { background: var(--primary-soft); color: var(--primary); }
+.fw--caution .fw-ic, .fw--caution .fw-pill { background: var(--accent-soft); color: color-mix(in srgb, var(--accent) 62%, var(--text)); }
+.fw--no .fw-ic, .fw--no .fw-pill { background: color-mix(in srgb, var(--danger) 13%, transparent); color: var(--danger); }
 .doc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .doc-chip { padding: 5px 10px; border-radius: 9px; background: var(--accent-soft); font-size: 13px; font-weight: 600; }
 

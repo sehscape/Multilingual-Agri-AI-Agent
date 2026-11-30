@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://multilingual-agri-ai-agent.onrender.com"><img alt="Live demo" src="https://img.shields.io/badge/%E2%96%B6%20Live%20demo-Render-D9A441?style=for-the-badge&labelColor=08090A"></a>
   <a href="https://colab.research.google.com/github/sehscape/Multilingual-Agri-AI-Agent/blob/main/notebooks/run_full_app_colab.ipynb"><img alt="Open in Colab" src="https://img.shields.io/badge/Full%20app-Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white&labelColor=08090A"></a>
-  <a href="#-quality--results"><img alt="Tests" src="https://img.shields.io/badge/checks-351%20passing-2EA44F?style=for-the-badge&labelColor=08090A"></a>
+  <a href="#-quality--results"><img alt="Tests" src="https://img.shields.io/badge/checks-400%20passing-2EA44F?style=for-the-badge&labelColor=08090A"></a>
 </p>
 
 <p align="center">
@@ -105,6 +105,7 @@ field, may not read comfortably, and has never used an AI app.
 | **Plain-language mic errors** | "Microphone permission is blocked — allow it, or type" instead of a silent, broken button |
 | **Answers that talk back** | Every reply is read aloud by itself; *Listen* plays, pauses and resumes |
 | **One-tap replies to ask-backs** | "How many days old?" → **20 · 40 · 60 · 90 days**; "Which village?" → **📍 Use my location**; "Which crop?" → all 18 crops, in the farmer's language |
+| **"Can I spray / irrigate today?"** | A green, amber or red verdict worked out from the hour-by-hour forecast — rain due within 6 hours, wind above 15 km/h, midday heat, 10 mm of rain coming — with the reason and the best time: *"Best time to spray: 7 am tomorrow"* |
 | **Weather and crop-stage cards** | The facts behind the words: today's temperature and the next three days; *Tillering · day 40 of 120* |
 | **Sources on every answer** | Crop guide, live weather or the scheme documents (named) — the assistant shows where advice came from |
 | **WhatsApp and Copy on every answer** | Advice is shared the way farmers already share things |
@@ -121,6 +122,7 @@ field, may not read comfortably, and has never used an AI app.
 | 🌐 **A web app and a JSON API** | A hand-built, framework-free web app (installable, offline shell) on a FastAPI backend — `/api/ask`, `/api/voice`, `/api/speak` — so a WhatsApp bot or an Android app can use the same brain |
 | 🧭 **Agentic tool use** | A LangChain ReAct `AgentExecutor` picks only the tools a question needs — crop knowledge, live weather, scheme search — with a deterministic fallback |
 | 📚 **Grounded RAG with refusal** | Scheme answers come from retrieved passages; below a 0.35 relevance score it answers *"the documents don't cover this"* instead of guessing |
+| 🌤 **Spray / irrigate today?** | Agromet rules of thumb (IMD, KVKs) applied to the hourly forecast give a clear verdict for spraying and for irrigation, the reason, and the next good time — in the farmer's language |
 | ❓ **Asks back, never guesses** | Missing crop, missing age, impossible age (*wheat, 300 days*), unknown place, unsupported crop — each gets a clear spoken question |
 | ⚡ **Words first, voice next** | The answer appears in a median **2.5 s**; the recording follows as a separate step, so the farmer can already ask again |
 | 📱 **Made for phones** | Mic first on a small screen, language and village remembered on the device, 📍 GPS for weather, auto-send when you tap stop, dark mode |
@@ -187,7 +189,7 @@ flowchart TD
     end
 
     W["✍ Reply writer<br/>chosen language · facts only"]
-    OUT["📲 Answer + cards<br/>weather · crop stage · sources"]
+    OUT["📲 Answer + cards<br/>spray/irrigate verdict · weather · crop stage · sources"]
     V["🔊 gTTS voice → spoken reply"]
 
     MIC --> API
@@ -320,10 +322,11 @@ a browser test that presses every button of the web app in a real Chrome:
 
 ```mermaid
 pie showData
-    title 351 automated checks, all passing
+    title 400 automated checks, all passing
     "Crop & scheme knowledge base" : 92
+    "Spray / irrigate verdicts" : 48
     "Voice journeys in 4 languages" : 80
-    "Every button, in a real browser" : 34
+    "Every button, in a real browser" : 35
     "LangChain agent + fallback" : 34
     "4-language interface" : 34
     "Web API" : 23
@@ -335,10 +338,11 @@ pie showData
 
 | Script | What it proves |
 |---|---|
-| `e2e/buttons.test.js` | Every button pressed in Chrome: language sheet and switch, theme, village sheet + GPS, examples, Send/Enter, one-tap ask-back replies, Listen play/pause/resume, Copy, WhatsApp, details, Retry after a failure, the mic with a **real spoken Hindi question**, Cancel/Esc, New conversation, phone layout, `?lang=` links, offline shell |
+| `e2e/buttons.test.js` | Every button pressed in Chrome: language sheet and switch, theme, village sheet + GPS, examples, Send/Enter, one-tap ask-back replies, the spray / irrigate verdict card, Listen play/pause/resume, Copy, WhatsApp, details, Retry after a failure, the mic with a **real spoken Hindi question**, Cancel/Esc, New conversation, phone layout, `?lang=` links, offline shell |
 | `test_web_api.py` | The JSON API: ask-backs and `pending`, crop / weather / scheme cards, bad input refused politely, MP3 voice, rate limiting |
 | `test_voice_languages.py` | The Render build with a faked Groq: voice in 4 languages, every ask-back, failure paths, the chat thread |
 | `test_langchain_agent.py` | The agent picks exactly the right tools for 9 intents; the fallback takes over when the agent misbehaves |
+| `test_field_work.py` | The spray and irrigation verdicts on hand-made hourly forecasts (rain now, rain in 3 h, wind, heat, dark, rain tomorrow, storm, frost); the best time said in 4 languages; MET Norway forecasts carry the hours too; the question recognised in 4 languages, and "how much water does wheat need" is not mistaken for it |
 | `test_knowledge.py` | Every crop guide and scheme document is complete (stages without gaps, every stage name in the glossary, names in 4 scripts); crop words in 4 languages find the right guide — including *पाऊस* (rain) ≠ *ऊस* (sugarcane), *मूंगफली* ≠ *मूंग*, Marathi *केला* ("did") ≠ banana; the keyword search ranks each scheme's own document first |
 | `test_i18n.py` | Every string exists in all 4 languages; switching language re-renders the page |
 | `test_language_consistency.py` | The chosen language wins; glossary terms survive; "3–5 cm" never becomes "35" |

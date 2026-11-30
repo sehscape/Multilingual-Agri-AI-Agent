@@ -133,6 +133,14 @@ def _fetch_forecast(lat: float, lon: float) -> Optional[dict]:
             "precipitation_probability_max",
             "wind_speed_10m_max",
         ],
+        # Hour by hour, for "can I spray / irrigate today?" (app/tools/field_work.py)
+        "hourly": [
+            "temperature_2m",
+            "precipitation",
+            "precipitation_probability",
+            "weather_code",
+            "wind_speed_10m",
+        ],
         "timezone": "auto",
         "forecast_days": 4,
     }
@@ -196,6 +204,9 @@ def _fetch_met_norway(lat: float, lon: float) -> Optional[dict]:
 
     offset = _utc_offset(lat, lon)
     times = [datetime.fromisoformat(s["time"].replace("Z", "+00:00")) for s in series]
+    local = lambda t: (t + offset).replace(tzinfo=None).isoformat(timespec="minutes")  # noqa: E731
+    hourly = {"time": [], "temperature_2m": [], "precipitation": [],
+              "precipitation_probability": [], "weather_code": [], "wind_speed_10m": []}
     days: dict[str, dict] = {}
     for i, step in enumerate(series):
         data = step["data"]
@@ -213,6 +224,15 @@ def _fetch_met_norway(lat: float, lon: float) -> Optional[dict]:
         day["rain"] += details.get("precipitation_amount") or 0.0
         day["wind"].append((inst.get("wind_speed") or 0.0) * 3.6)  # m/s → km/h
         day["codes"].append(_met_code(period.get("summary", {}).get("symbol_code")))
+        if gap <= timedelta(hours=1) and data.get("next_1_hours"):  # the hour-by-hour part
+            hour = data["next_1_hours"]
+            hourly["time"].append(local(times[i]))
+            hourly["temperature_2m"].append(inst.get("air_temperature"))
+            hourly["precipitation"].append(hour.get("details", {}).get("precipitation_amount", 0.0))
+            hourly["precipitation_probability"].append(
+                hour.get("details", {}).get("probability_of_precipitation"))
+            hourly["weather_code"].append(_met_code(hour.get("summary", {}).get("symbol_code")))
+            hourly["wind_speed_10m"].append(round((inst.get("wind_speed") or 0.0) * 3.6, 1))
 
     now = series[0]["data"]
     inst = now["instant"]["details"]
@@ -232,6 +252,7 @@ def _fetch_met_norway(lat: float, lon: float) -> Optional[dict]:
     return {
         "source": "MET Norway",
         "current": {
+            "time": local(times[0]),
             "temperature_2m": temp,
             "relative_humidity_2m": inst.get("relative_humidity"),
             "apparent_temperature": inst.get("apparent_air_temperature", temp),
@@ -240,6 +261,7 @@ def _fetch_met_norway(lat: float, lon: float) -> Optional[dict]:
             "wind_speed_10m": round((inst.get("wind_speed") or 0.0) * 3.6, 1),
         },
         "daily": daily,
+        "hourly": hourly,
     }
 
 
