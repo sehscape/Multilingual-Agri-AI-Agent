@@ -152,6 +152,23 @@ const isOpen = (p, id) => p.locator(id).evaluate((d) => d.open);
   check("'spray / irrigate today?' → field-work card with both verdicts", verdicts.length === 2
         && /spray/i.test(verdicts[0]) && /(irrigat|wait)/i.test(verdicts[1]), verdicts.join(" | "));
 
+  // ── "Which schemes can I get?" → the one-tap checker ──
+  await p.locator("#input").fill("Which schemes can I get?");
+  await p.locator("#sendBtn").click();
+  await waitAnswer(p);
+  await p.locator("#quick .chip", { hasText: "schemes" }).click();
+  const firstQ = await p.locator("#eligDialog .el-q").innerText();
+  for (const v of ["mh", "own", "small", "young", "no"]) await p.locator(`#eligBody button[data-v="${v}"]`).click();
+  await p.locator("#eligBody .el-row").first().waitFor({ timeout: 30000 });
+  const summary = await p.locator("#eligBody .sheet-title").innerText();
+  const rows = await p.locator("#eligBody .el-list .el-row").count();
+  check("schemes checker: 5 taps → the schemes this farmer can get", /state/i.test(firstQ) && /9 schemes/.test(summary) && rows === 9,
+        `${firstQ} · ${summary.split("\n")[0]} · ${rows} rows`);
+  await p.locator("#eligBody .el-ask").first().click();
+  await waitAnswer(p);
+  check('"Ask about it" closes the checker and asks in the chat', !(await isOpen(p, "#eligDialog"))
+        && /How do I apply for/.test(await p.locator(".bubble-user").last().innerText()));
+
   // ── A failure, then Retry ──
   await p.route("**/api/ask", (route) => route.fulfill({ status: 500, contentType: "application/json", body: '{"error":"test failure"}' }), { times: 1 });
   await p.locator("#input").fill("How do I apply for PM-KISAN?");

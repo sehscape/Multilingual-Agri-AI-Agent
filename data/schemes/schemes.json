@@ -7,6 +7,8 @@
     "about": "Kisan Credit Card crop loans",
     "search": "Kisan Credit Card KCC loan",
     "names": {"en": "Kisan Credit Card", "hi": "किसान क्रेडिट कार्ड", "pa": "ਕਿਸਾਨ ਕ੍ਰੈਡਿਟ ਕਾਰਡ", "mr": "किसान क्रेडिट कार्ड"},
+    "benefit": {"en": "Crop loan up to Rs 3 lakh — 4% interest if repaid on time", "hi": "₹3 लाख तक का फसल ऋण — समय पर चुकाने पर 4% ब्याज", "pa": "₹3 ਲੱਖ ਤੱਕ ਫ਼ਸਲ ਕਰਜ਼ਾ — ਸਮੇਂ ਸਿਰ ਮੋੜਨ ਤੇ 4% ਵਿਆਜ", "mr": "₹3 लाखांपर्यंत पीक कर्ज — वेळेवर फेडल्यास 4% व्याज"},
+    "apply": "bank",
     "match": {
       "names": ["kisan credit", "kcc", "किसान क्रेडिट", "ਕਿਸਾਨ ਕ੍ਰੈਡਿਟ"],
       "words": ["credit card", "क्रेडिट कार्ड", "ਕ੍ਰੈਡਿਟ ਕਾਰਡ"]
@@ -20,6 +22,8 @@
     "about": "PM Fasal Bima Yojana crop insurance",
     "search": "Pradhan Mantri Fasal Bima Yojana PMFBY crop insurance",
     "names": {"en": "crop insurance (PM Fasal Bima Yojana)", "hi": "फसल बीमा (प्रधानमंत्री फसल बीमा योजना)", "pa": "ਫ਼ਸਲ ਬੀਮਾ (ਪ੍ਰਧਾਨ ਮੰਤਰੀ ਫ਼ਸਲ ਬੀਮਾ ਯੋਜਨਾ)", "mr": "पीक विमा (प्रधानमंत्री पीक विमा योजना)"},
+    "benefit": {"en": "Crop insurance — you pay at most 2% (kharif) or 1.5% (rabi)", "hi": "फसल बीमा — प्रीमियम ज़्यादा से ज़्यादा 2% (खरीफ़) या 1.5% (रबी)", "pa": "ਫ਼ਸਲ ਬੀਮਾ — ਪ੍ਰੀਮੀਅਮ ਵੱਧ ਤੋਂ ਵੱਧ 2% (ਸਾਉਣੀ) ਜਾਂ 1.5% (ਹਾੜ੍ਹੀ)", "mr": "पीक विमा — हप्ता जास्तीत जास्त 2% (खरीप) किंवा 1.5% (रब्बी)"},
+    "apply": "bank_csc",
     "match": {
       "names": ["pmfby", "fasal bima", "crop insurance", "फसल बीमा", "पीक विमा", "ਫ਼ਸਲ ਬੀਮਾ", "ਫਸਲ ਬੀਮਾ"],
       "words": ["insurance", "बीमा", "विमा", "ਬੀਮਾ"]
@@ -33,6 +37,8 @@
     "about": "Soil Health Card soil testing",
     "search": "Soil Health Card soil testing",
     "names": {"en": "Soil Health Card", "hi": "मृदा स्वास्थ्य कार्ड", "pa": "ਸੋਇਲ ਹੈਲਥ ਕਾਰਡ", "mr": "मृदा आरोग्य पत्रिका"},
+    "benefit": {"en": "Free soil test, with the fertilizer your field needs", "hi": "मुफ़्त मिट्टी जांच, और खेत को कौन सी खाद चाहिए", "pa": "ਮੁਫ਼ਤ ਮਿੱਟੀ ਜਾਂਚ, ਅਤੇ ਖੇਤ ਨੂੰ ਕਿਹੜੀ ਖਾਦ ਚਾਹੀਦੀ ਹੈ", "mr": "मोफत माती परीक्षण, आणि शेताला कोणते खत हवे"},
+    "apply": "agri_office",
     "match": {
       "names": ["soil health card", "मृदा स्वास्थ्य", "मृदा आरोग्य", "ਸੋਇਲ ਹੈਲਥ"],
       "words": ["soil health", "soil card", "soil test", "मृदा", "मिट्टी", "माती", "ਮਿੱਟੀ"]
@@ -46,6 +52,8 @@
     "about": "PM Kisan Maandhan pension for small farmers",
     "search": "PM Kisan Maandhan Yojana pension",
     "names": {"en": "farmer pension (PM Kisan Maandhan)", "hi": "किसान पेंशन (पीएम किसान मानधन)", "pa": "ਕਿਸਾਨ ਪੈਨਸ਼ਨ (ਪੀਐਮ ਕਿਸਾਨ ਮਾਨਧਨ)", "mr": "शेतकरी पेन्शन (पीएम किसान मानधन)"},
+    "benefit": {"en": "Rs 3,000 pension every month after 60", "hi": "60 के बाद हर महीने ₹3,000 पेंशन", "pa": "60 ਤੋਂ ਬਾਅਦ ਹਰ ਮਹੀਨੇ ₹3,000 ਪੈਨਸ਼ਨ", "mr": "60 नंतर दरमहा ₹3,000 पेन्शन"},
+    "apply": "csc_free",
     "match": {
       "names": ["maandhan", "mandhan", "kisan pension", "farmer pension", "मानधन", "किसान पेंशन", "शेतकरी पेन्शन", "ਮਾਨਧਨ", "ਕਿਸਾਨ ਪੈਨਸ਼ਨ"],
       "words": ["pension", "पेंशन", "पेन्शन", "ਪੈਨਸ਼ਨ"]
@@ -59,6 +67,8 @@
     "about": "Namo Shetkari Mahasanman Nidhi, Maharashtra's extra Rs 6,000 a year",
     "search": "Namo Shetkari Mahasanman Nidhi Maharashtra",
     "names": {"en": "Namo Shetkari Mahasanman Nidhi (Maharashtra)", "hi": "नमो शेतकरी महासम्मान निधि (महाराष्ट्र)", "pa": "ਨਮੋ ਸ਼ੇਤਕਰੀ ਮਹਾਸਨਮਾਨ ਨਿਧੀ (ਮਹਾਰਾਸ਼ਟਰ)", "mr": "नमो शेतकरी महासन्मान निधी (महाराष्ट्र)"},
+    "benefit": {"en": "Extra Rs 6,000 a year on top of PM-KISAN", "hi": "पीएम किसान के ऊपर साल में ₹6,000 और", "pa": "ਪੀਐਮ ਕਿਸਾਨ ਤੋਂ ਇਲਾਵਾ ਸਾਲ ਵਿੱਚ ₹6,000 ਹੋਰ", "mr": "पीएम किसानशिवाय वर्षाला आणखी ₹6,000"},
+    "apply": "auto",
     "match": {
       "names": ["namo shetkari", "mahasanman", "नमो शेतकरी", "महासन्मान", "महासम्मान", "ਨਮੋ ਸ਼ੇਤਕਰੀ"],
       "words": ["namo", "नमो", "ਨਮੋ"]
@@ -72,6 +82,8 @@
     "about": "PM-KUSUM solar pump subsidy",
     "search": "PM-KUSUM solar pump Kisan Urja Suraksha",
     "names": {"en": "solar pumps (PM-KUSUM)", "hi": "सोलर पंप (पीएम कुसुम)", "pa": "ਸੋਲਰ ਪੰਪ (ਪੀਐਮ ਕੁਸੁਮ)", "mr": "सौर पंप (पीएम कुसुम)"},
+    "benefit": {"en": "Solar pump with 60% or more paid by the government", "hi": "सोलर पंप — 60% या ज़्यादा खर्च सरकार देती है", "pa": "ਸੋਲਰ ਪੰਪ — 60% ਜਾਂ ਵੱਧ ਖ਼ਰਚਾ ਸਰਕਾਰ ਦਿੰਦੀ ਹੈ", "mr": "सौर पंप — 60% किंवा अधिक खर्च सरकार देते"},
+    "apply": "state_agency",
     "match": {
       "names": ["kusum", "solar pump", "कुसुम", "सोलर पंप", "सौर पंप", "सौर कृषी पंप", "ਕੁਸੁਮ", "ਸੋਲਰ ਪੰਪ"],
       "words": ["solar", "सोलर", "सौर", "ਸੋਲਰ"]
@@ -85,6 +97,8 @@
     "about": "PMKSY drip and sprinkler irrigation subsidy",
     "search": "PMKSY Per Drop More Crop drip sprinkler micro irrigation subsidy",
     "names": {"en": "drip and sprinkler subsidy (PMKSY)", "hi": "ड्रिप और स्प्रिंकलर सब्सिडी (PMKSY)", "pa": "ਡ੍ਰਿਪ ਅਤੇ ਫੁਹਾਰਾ ਸਿੰਚਾਈ ਸਬਸਿਡੀ (PMKSY)", "mr": "ठिबक व तुषार सिंचन अनुदान (PMKSY)"},
+    "benefit": {"en": "Drip or sprinkler with 55% subsidy (small farmers) or 45% (others)", "hi": "ड्रिप या स्प्रिंकलर पर 55% (छोटे किसान) या 45% (अन्य) सब्सिडी", "pa": "ਡ੍ਰਿਪ ਜਾਂ ਫੁਹਾਰੇ ਤੇ 55% (ਛੋਟੇ ਕਿਸਾਨ) ਜਾਂ 45% (ਹੋਰ) ਸਬਸਿਡੀ", "mr": "ठिबक किंवा तुषारवर 55% (लहान शेतकरी) किंवा 45% (इतर) अनुदान"},
+    "apply": "state_portal",
     "match": {
       "names": ["pmksy", "per drop", "drip subsidy", "sprinkler subsidy", "ड्रिप सब्सिडी", "ठिबक अनुदान", "ਡ੍ਰਿਪ ਸਬਸਿਡੀ"],
       "words": ["drip", "sprinkler", "micro irrigation", "ड्रिप", "स्प्रिंकलर", "फव्वारा", "ठिबक", "तुषार", "ਡ੍ਰਿਪ", "ਤੁਪਕਾ", "ਫੁਹਾਰਾ"]
@@ -98,6 +112,8 @@
     "about": "e-NAM online mandi trading",
     "search": "e-NAM National Agriculture Market online mandi trading",
     "names": {"en": "e-NAM online mandi", "hi": "ई-नाम ऑनलाइन मंडी", "pa": "ਈ-ਨਾਮ ਆਨਲਾਈਨ ਮੰਡੀ", "mr": "ई-नाम ऑनलाइन बाजार"},
+    "benefit": {"en": "Online bidding for your crop, payment straight to your bank", "hi": "आपकी फसल की ऑनलाइन बोली, पैसा सीधे बैंक में", "pa": "ਤੁਹਾਡੀ ਫ਼ਸਲ ਦੀ ਆਨਲਾਈਨ ਬੋਲੀ, ਪੈਸਾ ਸਿੱਧਾ ਬੈਂਕ ਵਿੱਚ", "mr": "तुमच्या मालाची ऑनलाइन बोली, पैसे थेट बँकेत"},
+    "apply": "mandi_app",
     "match": {
       "names": ["e-nam", "enam", "e nam", "ई-नाम", "ई नाम", "ਈ-ਨਾਮ", "ਈ ਨਾਮ"],
       "words": ["online mandi", "ऑनलाइन मंडी", "ऑनलाइन बाजार", "ਆਨਲਾਈਨ ਮੰਡੀ"]
@@ -111,6 +127,8 @@
     "about": "Crop Residue Management subsidy on stubble (parali) machines",
     "search": "Crop Residue Management stubble parali Happy Seeder machine subsidy",
     "names": {"en": "stubble machine subsidy (Crop Residue Management)", "hi": "पराली मशीन सब्सिडी (फसल अवशेष प्रबंधन)", "pa": "ਪਰਾਲੀ ਮਸ਼ੀਨ ਸਬਸਿਡੀ (ਫ਼ਸਲ ਰਹਿੰਦ-ਖੂੰਹਦ ਪ੍ਰਬੰਧਨ)", "mr": "पीक अवशेष यंत्र अनुदान"},
+    "benefit": {"en": "50% subsidy on stubble machines (80% for groups and centres)", "hi": "पराली की मशीनों पर 50% सब्सिडी (समूहों और केंद्रों को 80%)", "pa": "ਪਰਾਲੀ ਦੀਆਂ ਮਸ਼ੀਨਾਂ ਤੇ 50% ਸਬਸਿਡੀ (ਸਮੂਹਾਂ ਅਤੇ ਕੇਂਦਰਾਂ ਨੂੰ 80%)", "mr": "पीक अवशेष यंत्रांवर 50% अनुदान (गट व केंद्रांना 80%)"},
+    "apply": "state_machinery",
     "match": {
       "names": ["crop residue", "stubble", "parali", "happy seeder", "super seeder", "पराली", "ਪਰਾਲੀ", "ਹੈਪੀ ਸੀਡਰ", "ਸੁਪਰ ਸੀਡਰ"],
       "words": ["residue", "अवशेष", "ਰਹਿੰਦ-ਖੂੰਹਦ", "ਨਾੜ"]
@@ -124,6 +142,8 @@
     "about": "PM-KISAN income support of Rs 6,000 a year",
     "search": "PM-KISAN Pradhan Mantri Kisan Samman Nidhi",
     "names": {"en": "PM-KISAN", "hi": "पीएम किसान", "pa": "ਪੀਐਮ ਕਿਸਾਨ", "mr": "पीएम किसान"},
+    "benefit": {"en": "Rs 6,000 a year, in 3 installments", "hi": "साल में ₹6,000, 3 किस्तों में", "pa": "ਸਾਲ ਵਿੱਚ ₹6,000, 3 ਕਿਸ਼ਤਾਂ ਵਿੱਚ", "mr": "वर्षाला ₹6,000, 3 हप्त्यांत"},
+    "apply": "csc_online",
     "match": {
       "names": ["pm-kisan", "pm kisan", "pmkisan", "samman nidhi", "पीएम किसान", "पीएम-किसान", "सम्मान निधि", "सन्मान निधी", "ਪੀਐਮ ਕਿਸਾਨ"],
       "words": ["6000", "6,000", "kisan samman"]

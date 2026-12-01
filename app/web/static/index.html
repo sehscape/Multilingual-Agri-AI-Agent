@@ -16,12 +16,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Gurmukhi:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/static/styles.css?v=2.1">
+  <link rel="stylesheet" href="/static/styles.css?v=2.2">
   <script>
     // Theme before first paint, so a dark-mode visitor never sees a white flash.
     try { const t = localStorage.getItem("ag_theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
-  <script src="/static/app.js?v=2.1" defer></script>
+  <script src="/static/app.js?v=2.2" defer></script>
 </head>
 <body>
   <!-- Icons -->
@@ -143,6 +143,11 @@
         <button class="wide-btn" id="placeSave" type="submit" data-i18n="web_save">Save</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Which schemes can I get? -->
+  <dialog class="sheet sheet--tall" id="eligDialog">
+    <div class="sheet-body" id="eligBody"></div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

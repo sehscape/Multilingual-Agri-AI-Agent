@@ -57,6 +57,7 @@ class RequestPlan:
     location: Optional[str] = None
     scheme_query: str = ""
     field_work: Optional[str] = None      # spray | irrigate | both: a verdict from the forecast
+    offer: Optional[str] = None           # "eligibility": open the scheme checker
     issues: list = field(default_factory=list)
     reply: Optional[str] = None           # set when the whole reply is a message
 
@@ -89,6 +90,10 @@ def plan_request(u: Understanding, lang: str) -> RequestPlan:
     if not u.wants_anything:
         key = {"greeting": "msg_greeting", "off_topic": "ask_offtopic"}.get(u.topic, "ask_unclear")
         p.reply = t(key, lang, example=SPOKEN_EXAMPLES[lang][0])
+        return p
+    if u.wants_eligibility and not (u.wants_crop_advice or u.wants_weather):
+        # "Which schemes can I get?" — five taps answer it better than a document search.
+        p.reply, p.offer = t("el_offer", lang), "eligibility"
         return p
 
     if u.wants_crop_advice:

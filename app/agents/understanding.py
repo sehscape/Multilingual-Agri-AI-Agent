@@ -42,6 +42,15 @@ _SPRAY_KW = ("spray", "छिड़काव", "छिडकाव", "छिड�
 _WATER_KW = ("irrigat", "water the", "water my", "watering", "सिंचाई", "पानी", "सिंचन", "पाणी",
              "ਸਿੰਚਾਈ", "ਪਾਣੀ")
 _WHEN_EN = re.compile(r"\b(today|now|tonight|this (?:morning|evening|afternoon)|tomorrow)\b")
+# "Which schemes can I get?" — asked without naming a scheme → the eligibility checker.
+_ELIGIBLE_KW = ("eligible", "eligibility", "qualify", "which scheme", "what scheme",
+                "which government scheme", "what government scheme", "schemes are there",
+                "schemes for me", "schemes can i", "scheme can i", "schemes am i",
+                "कौन सी योजना", "कौनसी योजना", "कौन-कौन सी योजना", "कौन कौन सी योजना",
+                "कौन सी सरकारी योजना", "कौनसी सरकारी योजना", "पात्र", "योग्य",
+                "कोणत्या योजना", "कोणती योजना", "कोणकोणत्या योजना", "कोणत्या सरकारी योजना",
+                "ਕਿਹੜੀਆਂ ਸਕੀਮਾਂ", "ਕਿਹੜੀ ਸਕੀਮ", "ਕਿਹੜੀਆਂ ਯੋਜਨਾਵਾਂ", "ਕਿਹੜੀਆਂ ਸਰਕਾਰੀ ਸਕੀਮਾਂ",
+                "ਯੋਗ ਹਾਂ", "ਯੋਗਤਾ")
 _WHEN_WORDS = ("आज", "अभी", "अब", "कल", "आत्ता", "आता", "उद्या", "ਅੱਜ", "ਹੁਣ", "ਕੱਲ੍ਹ", "ਕੱਲ")
 _GREETINGS = ("hello", "hi", "hey", "namaste", "namaskar", "thank", "thanks", "bye",
               "नमस्ते", "नमस्कार", "धन्यवाद", "शुक्रिया", "राम राम",
@@ -77,6 +86,7 @@ class Understanding:
     wants_crop_advice: bool = False
     advice_topic: Optional[str] = None
     field_work: Optional[str] = None       # "can I spray / irrigate today?": spray | irrigate | both
+    wants_eligibility: bool = False        # "which schemes can I get?" (no scheme named)
     engine: str = "rules"                  # which engine understood it
 
     @property
@@ -203,6 +213,8 @@ def understand_with_rules(text: str, english: Optional[str] = None,
         u.advice_topic = _advice_topic(routing)
     if u.wants_scheme:
         u.scheme = knowledge.find_scheme(routing) or "other"
+        low = routing.lower()
+        u.wants_eligibility = u.scheme == "other" and any(w in low for w in _ELIGIBLE_KW)
     words = re.findall(r"[\wऀ-੿]+", text.lower())
     if u.wants_anything:
         u.topic = "farming"
@@ -403,6 +415,8 @@ def understand(text: str, lang: str, saved_location: Optional[str] = None,
                 if u.crop_age_days is None:
                     u.crop_age_days = rules.crop_age_days
                 u.location = u.location or rules.location
+                if rules.wants_eligibility and u.wants_scheme and u.scheme in (None, "other"):
+                    u.wants_eligibility = True
                 if rules.field_work and u.field_work != "both":
                     u.field_work = ("both" if u.field_work and u.field_work != rules.field_work
                                     else rules.field_work)

@@ -456,6 +456,52 @@ a { color: var(--primary); }
 .wide-btn--soft { background: var(--primary-soft); color: var(--primary); }
 .sheet-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 4px; }
 
+/* Which schemes can I get? */
+.tile-cta {
+  margin-top: 12px; padding: 9px 14px; border-radius: 999px; border: 1.5px solid var(--accent);
+  background: var(--accent-soft); color: color-mix(in srgb, var(--accent) 62%, var(--text));
+  font-weight: 800; font-size: 14px; text-align: left;
+  grid-column: 1 / -1; justify-self: start;   /* full width under the phone's two-column tile */
+}
+.tile-cta:hover { transform: translateY(-1px); }
+.sheet--tall .sheet-body { max-height: min(86vh, 760px); overflow-y: auto; overscroll-behavior: contain; }
+.sheet-icon--accent { background: var(--accent-soft); color: var(--accent); }
+.sheet-actions--single { grid-template-columns: 1fr; }
+.el-dots { display: flex; justify-content: center; gap: 6px; }
+.el-dots i { width: 22px; height: 5px; border-radius: 999px; background: var(--line-2); }
+.el-dots i.on { background: var(--primary); }
+.el-q { margin: 6px 0 2px; font-size: 19px; font-weight: 800; line-height: 1.35; }
+.el-options { display: grid; gap: 10px; }
+.el-options--grid { grid-template-columns: 1fr 1fr; }
+.el-options button {
+  min-height: 56px; padding: 12px 14px; border-radius: 18px;
+  border: 1.5px solid var(--line-2); background: var(--surface-2);
+  font-size: 16.5px; font-weight: 700; line-height: 1.3; transition: border-color .15s, transform .12s;
+}
+.el-options button:hover, .el-options button[aria-pressed="true"] { border-color: var(--primary); transform: translateY(-1px); }
+.el-wait { display: grid; place-items: center; gap: 10px; min-height: 200px; color: var(--muted); }
+.el-list, .el-others { display: grid; gap: 10px; text-align: left; }
+.el-row { padding: 14px 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface-2); }
+.el-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.el-top b { font-size: 16px; }
+.el-pill { padding: 3px 11px; border-radius: 999px; font-size: 13px; font-weight: 800; white-space: nowrap; }
+.el--yes .el-pill { background: var(--primary-soft); color: var(--primary); }
+.el--maybe .el-pill { background: var(--accent-soft); color: color-mix(in srgb, var(--accent) 62%, var(--text)); }
+.el--no .el-pill { background: var(--line); color: var(--muted); }
+.el-row p { margin: 6px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+.el-row .el-benefit { color: var(--text); font-weight: 650; }
+.el-where { display: flex; align-items: flex-start; gap: 6px; }
+.el-where .ic { flex: none; width: 15px; height: 15px; margin-top: 3px; }
+.el-ask { margin-top: 8px; padding: 0; border: 0; background: none; color: var(--primary); font-weight: 800; font-size: 14.5px; }
+.el-others summary { cursor: pointer; padding: 6px 2px; font-weight: 700; color: var(--muted); }
+.el-others[open] summary { margin-bottom: 2px; }
+.el-docs { text-align: left; }
+.el-docs h3 { margin: 4px 0 8px; font-size: 15px; font-weight: 800; }
+.el-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.el-actions .wide-btn { grid-column: 1 / -1; }
+.el-actions .ghost-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.el-actions .ic { width: 16px; height: 16px; }
+
 /* ═══ Toast ═══ */
 .toast {
   position: fixed; left: 50%; bottom: calc(var(--dock-h) + 8px); z-index: 70;

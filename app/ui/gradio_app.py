@@ -301,7 +301,8 @@ def _pipeline_iter(audio, text_query, location, lang, pending=None, speak=True):
     trace = [f"[UI] language: {lang} · stt {STT_ENGINE} · "
              f"understanding {'groq llm' if client else 'rules'}"]
 
-    def reply_only(message, detected_key=None, heard="", english="", intent="", keep=None):
+    def reply_only(message, detected_key=None, heard="", english="", intent="", keep=None,
+                   offer=None):
         """A reply that is just a message — a question back to the farmer, or a
         problem to report. Shown, then spoken, like any answer."""
         result = {"detected": _detected_text(lang, detected_key), "transcription": heard,
@@ -309,7 +310,7 @@ def _pipeline_iter(audio, text_query, location, lang, pending=None, speak=True):
                   "intent": intent, "tools_html": _no_tools_html(lang),
                   "trace": "\n".join(trace), "detected_key": detected_key,
                   "tools_flags": None, "pending": keep, "heard": heard,
-                  "speech": (message, lang), "cards": {}}
+                  "speech": (message, lang), "cards": {}, "offer": offer}
         yield result
         if not speak:
             return
@@ -387,9 +388,9 @@ def _pipeline_iter(audio, text_query, location, lang, pending=None, speak=True):
     plan = plan_request(u, lang)
     intent = _intent_summary(u, plan)
     if plan.reply:
-        trace.append(f"[Clarify] {', '.join(plan.missing) or u.topic} → asking the farmer")
+        trace.append(f"[Clarify] {', '.join(plan.missing) or plan.offer or u.topic} → asking the farmer")
         yield from reply_only(plan.reply, detected_key, heard, u.english, intent,
-                          keep=_pending(u, plan))
+                          keep=_pending(u, plan), offer=plan.offer)
         return
 
     # ── 3. Agent: the tools the question needs ───────────────────────────────

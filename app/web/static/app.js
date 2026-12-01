@@ -45,6 +45,7 @@ const el = {
   langDialog: $("#langDialog"), langGrid: $("#langGrid"), langTitle: $("#langTitle"),
   placeBtn: $("#placeBtn"), placeLabel: $("#placeLabel"), placeDialog: $("#placeDialog"),
   placeInput: $("#placeInput"), newBtn: $("#newBtn"), themeBtn: $("#themeBtn"), installBtn: $("#installBtn"),
+  eligDialog: $("#eligDialog"), eligBody: $("#eligBody"),
 };
 
 // ── Text in the chosen language ─────────────────────────────────────────────
@@ -141,8 +142,10 @@ function renderBento() {
     const [head, ...rest] = t(key).split(" — ");
     const title = head.replace(/^\S+\s/, "");          // drop the emoji; the tile has an icon
     const body = rest.join(" — ");
+    const cta = key === "help_scheme"
+      ? `<button class="tile-cta" type="button" data-act="eligibility">${escapeHtml(t("el_button"))}</button>` : "";
     return `<article class="tile"><span class="tile-icon">${icon(ic)}</span>` +
-           `<h3>${escapeHtml(title)}</h3><p>${escapeHtml(body.charAt(0).toUpperCase() + body.slice(1))}</p></article>`;
+           `<h3>${escapeHtml(title)}</h3><p>${escapeHtml(body.charAt(0).toUpperCase() + body.slice(1))}</p>${cta}</article>`;
   }).join("");
 }
 
@@ -341,7 +344,7 @@ function showAnswer(row, data, question) {
   listen.addEventListener("click", () => toggleSpeech(listen));
 
   state.pending = data.pending || null;
-  renderQuick(data.missing || []);
+  renderQuick(data.missing || [], data.offer === "eligibility" || (data.tools || {}).scheme);
   scrollToEnd();
   // Speak the answer straight away — the farmer may not read.
   if (data.speech && data.speech.text) toggleSpeech(listen, true);
@@ -376,8 +379,9 @@ function toggleDetails(reply, data, button) {
 }
 
 // ── Quick replies to a question the assistant asked back ─────────────────────
-function renderQuick(missing) {
+function renderQuick(missing, offerSchemes = false) {
   const chips = [];
+  if (offerSchemes) chips.push({ label: t("el_button"), action: "eligibility" });
   if (missing.includes("age")) {
     AGE_CHOICES.forEach((n) => chips.push({ label: `${n} ${t("web_days")}`, send: `${n} ${t("web_days")}` }));
   }
@@ -400,6 +404,102 @@ async function onQuick(chip) {
     askAgainWithPlace();
   } else if (chip.action === "village") {
     openPlaceSheet(askAgainWithPlace);
+  } else if (chip.action === "eligibility") {
+    openEligibility();
+  }
+}
+
+// ── Which schemes can I get? — five one-tap questions ───────────────────────
+const ELIG_ORDER = ["state", "land", "size", "age", "tax"];
+let elig = { answers: {}, step: 0, result: null };
+
+function eligSteps() {
+  // Land size means nothing to a farmer without land.
+  return ELIG_ORDER.filter((key) => !(key === "size" && elig.answers.land === "none"));
+}
+
+function openEligibility() {
+  stopSpeech();
+  elig = { answers: {}, step: 0, result: null };
+  renderEligibility();
+  if (!el.eligDialog.open) el.eligDialog.showModal();
+}
+
+function renderEligibility() {
+  if (elig.result) { renderEligibilityResult(elig.result); return; }
+  const steps = eligSteps();
+  const key = steps[elig.step];
+  const choices = (state.config.eligibility || {})[key] || [];
+  const dots = steps.map((_, i) => `<i class="${i <= elig.step ? "on" : ""}"></i>`).join("");
+  el.eligBody.innerHTML =
+    `<span class="sheet-icon sheet-icon--accent">${icon("landmark")}</span>` +
+    `<h2 class="sheet-title">${escapeHtml(t("el_title"))}<small>${escapeHtml(elig.step ? t("el_step", { n: elig.step + 1, total: steps.length }) : t("el_intro"))}</small></h2>` +
+    `<div class="el-dots" aria-hidden="true">${dots}</div>` +
+    `<p class="el-q" id="eligQ">${escapeHtml(t(`el_q_${key}`))}</p>` +
+    `<div class="el-options ${choices.length > 3 ? "el-options--grid" : ""}" role="group" aria-labelledby="eligQ">` +
+    choices.map((c) => `<button type="button" data-v="${c}" aria-pressed="${elig.answers[key] === c}">${escapeHtml(t(`el_a_${key}_${c}`))}</button>`).join("") +
+    `</div><div class="sheet-actions sheet-actions--single"><button class="ghost-btn" type="button" data-act="back">${escapeHtml(elig.step ? t("el_back") : t("web_cancel"))}</button></div>`;
+}
+
+async function submitEligibility() {
+  el.eligBody.innerHTML = `<div class="el-wait"><span class="dots"><i></i><i></i><i></i></span><p>${escapeHtml(t("web_thinking"))}</p></div>`;
+  try {
+    elig.result = await api("/api/eligibility", { answers: elig.answers, lang: state.lang }, { timeout: 30000 });
+    renderEligibilityResult(elig.result);
+  } catch (err) {
+    elig.step = eligSteps().length - 1;
+    renderEligibility();
+    toast(err.message || t("web_error"));
+  }
+}
+
+function eligRow(r) {
+  return `<div class="el-row el--${escapeHtml(r.level)}">` +
+    `<div class="el-top"><b>${escapeHtml(r.name)}</b><span class="el-pill">${escapeHtml(r.status)}</span></div>` +
+    (r.benefit ? `<p class="el-benefit">${escapeHtml(r.benefit)}</p>` : "") +
+    r.reasons.map((x) => `<p>${escapeHtml(x)}</p>`).join("") +
+    (r.where ? `<p class="el-where">${icon("pin")}${escapeHtml(r.where)}</p>` : "") +
+    (r.level !== "no" ? `<button class="el-ask" type="button" data-ask="${escapeHtml(r.ask)}">${escapeHtml(t("el_ask"))} →</button>` : "") +
+    `</div>`;
+}
+
+function renderEligibilityResult(res) {
+  const can = res.schemes.filter((r) => r.level !== "no");
+  const not = res.schemes.filter((r) => r.level === "no");
+  el.eligBody.innerHTML =
+    `<span class="sheet-icon">${icon("check")}</span>` +
+    `<h2 class="sheet-title">${escapeHtml(res.summary)}<small>${escapeHtml(t("el_note"))}</small></h2>` +
+    `<div class="el-list">${can.map(eligRow).join("")}</div>` +
+    (not.length ? `<details class="el-others"><summary>${escapeHtml(t("el_others", { count: not.length }))}</summary>${not.map(eligRow).join("")}</details>` : "") +
+    `<div class="el-docs"><h3>${escapeHtml(t("el_docs"))}</h3><div class="doc-chips">` +
+    res.documents.map((d) => `<span class="doc-chip">📄 ${escapeHtml(d)}</span>`).join("") + `</div></div>` +
+    `<div class="el-actions"><button class="ghost-btn" type="button" data-act="again">${icon("retry")}${escapeHtml(t("el_again"))}</button>` +
+    `<button class="ghost-btn" type="button" data-act="share">${icon("share")}${escapeHtml(t("web_share"))}</button>` +
+    `<button class="wide-btn" type="button" data-act="close">${escapeHtml(t("el_close"))}</button></div>`;
+  el.eligBody.scrollTop = 0;
+}
+
+function onEligibilityClick(event) {
+  const option = event.target.closest("button[data-v]");
+  if (option) {
+    const steps = eligSteps();
+    elig.answers[steps[elig.step]] = option.dataset.v;
+    if (elig.answers.land === "none") delete elig.answers.size;
+    elig.step += 1;
+    if (elig.step >= eligSteps().length) submitEligibility(); else renderEligibility();
+    return;
+  }
+  const askBtn = event.target.closest("button[data-ask]");
+  if (askBtn) { el.eligDialog.close(); ask(askBtn.dataset.ask, { fresh: true }); return; }
+  const act = (event.target.closest("button[data-act]") || {}).dataset?.act;
+  if (act === "back") {
+    if (elig.step === 0) el.eligDialog.close(); else { elig.step -= 1; renderEligibility(); }
+  } else if (act === "again") {
+    openEligibility();
+  } else if (act === "share" && elig.result) {
+    shareWhatsApp(t("el_title"), elig.result.share_text);
+  } else if (act === "close") {
+    el.eligDialog.close();
   }
 }
 
@@ -765,6 +865,11 @@ function wire() {
   el.langBtn.addEventListener("click", () => openLanguageSheet(false));
   el.langDialog.addEventListener("click", (event) => { if (event.target === el.langDialog) el.langDialog.close(); });
 
+  el.eligBody.addEventListener("click", onEligibilityClick);
+  el.eligDialog.addEventListener("click", (event) => { if (event.target === el.eligDialog) el.eligDialog.close(); });
+  $("#bento").addEventListener("click", (event) => {
+    if (event.target.closest('[data-act="eligibility"]')) openEligibility();
+  });
   el.placeBtn.addEventListener("click", () => openPlaceSheet());
   $("#placeCancel").addEventListener("click", () => el.placeDialog.close());
   el.placeDialog.addEventListener("click", (event) => { if (event.target === el.placeDialog) el.placeDialog.close(); });

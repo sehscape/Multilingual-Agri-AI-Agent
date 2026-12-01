@@ -104,6 +104,11 @@ class AskRequest(BaseModel):
     pending: Optional[dict] = None
 
 
+class EligibilityRequest(BaseModel):
+    answers: dict = Field(default_factory=dict)
+    lang: str = DEFAULT_LANG
+
+
 class SpeakRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=_MAX_SPOKEN * 2)
     lang: str = DEFAULT_LANG
@@ -146,11 +151,15 @@ def _answer(audio_path: Optional[str], text: str, location: str, lang: str,
         "missing": (pend or {}).get("missing", []),
         "tools": dict(zip(("crop", "weather", "scheme"), map(bool, flags))),
         "cards": result.get("cards") or {},
+        "offer": result.get("offer"),
         "english": result["english"] or "",
         "understood": result["intent"] or "",
         "trace": result["trace"] if DEV_MODE else "",
         "ms": int((time.time() - started) * 1000),
     }
+
+
+from app.tools.eligibility import QUESTIONS as _ELIGIBILITY_QUESTIONS  # noqa: E402
 
 
 def _config() -> dict:
@@ -164,6 +173,7 @@ def _config() -> dict:
         "lang_names": LANG_NAMES,
         "examples": {lang: _examples(lang) for lang in LANG_CODES},
         "crops": CROP_NAMES,
+        "eligibility": {key: list(choices) for key, choices in _ELIGIBILITY_QUESTIONS.items()},
         "voice": VOICE_READY,
         "regional": REGIONAL_READY,
         "mode": _mode_info(),
@@ -218,6 +228,17 @@ def create_app(with_classic: bool = True) -> FastAPI:
         except Exception as exc:
             logger.exception("ask failed: %s", exc)
             return JSONResponse({"error": t("web_error", lang)}, status_code=500)
+
+    @app.post("/api/eligibility")
+    def eligibility(req: EligibilityRequest):
+        """Which schemes the farmer can get, from five one-tap answers."""
+        from app.tools.eligibility import QUESTIONS, check, summary_text
+        lang = normalize_lang(req.lang)
+        answers = {k: str(v)[:12] for k, v in (req.answers or {}).items() if k in QUESTIONS}
+        result = check(answers, lang)
+        if result is None:
+            return JSONResponse({"error": t("web_error", lang)}, status_code=400)
+        return {**result, "share_text": summary_text(result)}
 
     @app.post("/api/voice")
     async def voice(request: Request, audio: UploadFile = File(...),
