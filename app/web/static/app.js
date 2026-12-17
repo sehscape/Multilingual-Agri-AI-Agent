@@ -615,7 +615,54 @@ function setListenButton(button, playing) {
   button.querySelector("span").textContent = t(playing ? "web_pause" : "web_listen");
 }
 
+// When the server has no voice to send, the phone's own voice reads the answer.
+const synth = window.speechSynthesis;
+if (synth) synth.getVoices();      // the first call only starts loading the list
+let deviceTurn = 0;                // a cancelled sentence must not start the next one
+
+function deviceVoice(lang) {
+  if (!synth) return null;
+  const find = (code) => {
+    const list = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith(code));
+    return list.find((v) => /in$/i.test(v.lang)) || list[0];
+  };
+  return find(lang) || (lang === "mr" ? find("hi") : null);   // same script, close enough to follow
+}
+
+function speakOnDevice(button) {
+  const { pieces, voice } = button._device;
+  const turn = ++deviceTurn;
+  state.playing = button;
+  setListenButton(button, true);
+  const next = () => {
+    if (turn !== deviceTurn) return;
+    const i = button._device.at;
+    button.querySelector(".bar").style.width = `${(i / pieces.length) * 100}%`;
+    if (i >= pieces.length) {
+      button._device.at = 0;
+      button.querySelector(".bar").style.width = "0";
+      setListenButton(button, false);
+      state.playing = null;
+      return;
+    }
+    const words = new SpeechSynthesisUtterance(pieces[i]);
+    words.voice = voice;
+    words.lang = voice.lang;
+    words.rate = 0.95;
+    words.onend = () => { if (turn === deviceTurn) { button._device.at += 1; next(); } };
+    words.onerror = () => { if (turn === deviceTurn) { deviceTurn += 1; setListenButton(button, false); state.playing = null; } };
+    synth.speak(words);
+  };
+  next();
+}
+
+function stopDevice() {
+  deviceTurn += 1;
+  if (synth) synth.cancel();
+}
+
 function stopSpeech() {
+  stopDevice();
   if (state.speakAbort) { state.speakAbort.abort(); state.speakAbort = null; }
   el.player.pause();
   if (state.playing) state.playing.querySelector(".bar").style.width = "0";
@@ -624,6 +671,12 @@ function stopSpeech() {
 }
 
 async function toggleSpeech(button, auto = false) {
+  if (button._device) {                                     // the phone's own voice
+    const speaking = state.playing === button;
+    stopSpeech();                                           // pause: keeps its place
+    if (!speaking) speakOnDevice(button);
+    return;
+  }
   if (state.playing === button && !el.player.paused) {   // pause
     el.player.pause();
     setListenButton(button, false);
@@ -649,7 +702,14 @@ async function toggleSpeech(button, auto = false) {
       if (!response.ok) throw new Error(String(response.status));
       button._url = URL.createObjectURL(await response.blob());
     } catch (err) {
-      if (err.name !== "AbortError" && !auto) toast(t("err_service"));
+      if (err.name === "AbortError") return;
+      const voice = deviceVoice(speech.lang);
+      if (voice) {
+        // Sentence by sentence: browsers cut off long texts.
+        const pieces = speech.text.replace(/([.!?।])\s+/g, "$1\n").split("\n").filter((s) => s.trim());
+        button._device = { pieces, voice, at: 0 };
+        speakOnDevice(button);
+      } else if (!auto) toast(t("err_service"));
       return;
     } finally {
       button.classList.remove("is-loading");

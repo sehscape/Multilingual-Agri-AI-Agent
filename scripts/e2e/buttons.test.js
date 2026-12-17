@@ -184,6 +184,30 @@ const isOpen = (p, id) => p.locator(id).evaluate((d) => d.open);
   check('"Ask about it" closes the checker and asks in the chat', !(await isOpen(p, "#eligDialog"))
         && /How do I apply for/.test(await p.locator(".bubble-user").last().innerText()));
 
+  // ── No voice from the server → the phone's own voice reads the answer ──
+  await p.evaluate(() => {
+    window.__said = []; window.__gap = 8000;
+    const fake = { getVoices: () => [{ lang: "en_IN" }], cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), window.__gap); } };
+    synth.getVoices = fake.getVoices; synth.cancel = fake.cancel; synth.speak = fake.speak;
+    window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+  });
+  await p.route("**/api/speak", (route) => route.fulfill({ status: 503, body: "{}" }));
+  await p.locator("#input").fill("What is the cricket score?");
+  await p.locator("#sendBtn").click();
+  await waitAnswer(p);
+  await p.waitForTimeout(700);
+  const own = lastBot(p).locator(".act--listen");
+  const d1 = await own.locator("span").innerText();
+  await own.click();
+  const d2 = await own.locator("span").innerText();
+  await p.evaluate(() => { window.__gap = 150; });
+  await own.click();
+  await p.waitForTimeout(2500);
+  const d3 = await own.locator("span").innerText();
+  check("server voice down → the device reads it: plays, pauses, resumes, finishes",
+        d1 === "Pause" && d2 === "Listen" && d3 === "Listen" && (await p.evaluate(() => window.__said.length)) >= 2, `${d1} → ${d2} → ${d3}`);
+  await p.unroute("**/api/speak");
+
   // ── A failure, then Retry ──
   await p.route("**/api/ask", (route) => route.fulfill({ status: 500, contentType: "application/json", body: '{"error":"test failure"}' }), { times: 1 });
   await p.locator("#input").fill("How do I apply for PM-KISAN?");
@@ -201,7 +225,7 @@ const isOpen = (p, id) => p.locator(id).evaluate((d) => d.open);
     await p.locator("#langBtn").click();
     await p.locator('#langGrid button[data-lang="hi"]').click();
     await p.locator("#micBtn").click();
-    await p.waitForTimeout(600);
+    await p.locator("#recorder").waitFor({ timeout: 10000 }).catch(() => {});   // the first start can take seconds
     check("mic opens the recorder with a live timer", await p.locator("#recorder").isVisible());
     if (!haveWav) {
       await p.locator("#recCancel").click();

@@ -1,6 +1,6 @@
 // Service worker: the app shell opens instantly and works offline; answers
 // always come from the network.
-const VERSION = "agri-v5";
+const VERSION = "agri-v6";
 const SHELL = ["/", "/static/styles.css", "/static/app.js", "/static/icon.svg",
                "/manifest.webmanifest"];
 

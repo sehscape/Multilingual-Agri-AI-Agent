@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://multilingual-agri-ai-agent.onrender.com"><img alt="Live demo" src="https://img.shields.io/badge/%E2%96%B6%20Live%20demo-Render-D9A441?style=for-the-badge&labelColor=08090A"></a>
   <a href="https://colab.research.google.com/github/sehscape/Multilingual-Agri-AI-Agent/blob/main/notebooks/run_full_app_colab.ipynb"><img alt="Open in Colab" src="https://img.shields.io/badge/Full%20app-Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white&labelColor=08090A"></a>
-  <a href="#-quality--results"><img alt="Tests" src="https://img.shields.io/badge/checks-551%20passing-2EA44F?style=for-the-badge&labelColor=08090A"></a>
+  <a href="#-quality--results"><img alt="Tests" src="https://img.shields.io/badge/checks-552%20passing-2EA44F?style=for-the-badge&labelColor=08090A"></a>
   <a href="https://github.com/sehscape/Multilingual-Agri-AI-Agent/actions/workflows/tests.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/sehscape/Multilingual-Agri-AI-Agent/tests.yml?branch=main&style=for-the-badge&label=CI&labelColor=08090A"></a>
 </p>
 
@@ -35,7 +35,7 @@
 </p>
 
 <p align="center">
-  <a href="https://multilingual-agri-ai-agent.onrender.com"><img src="assets/screenshots/app-welcome.png" alt="The live web app: the village chip and language switch (English, हिंदी, ਪੰਜਾਬੀ, मराठी) in the top bar, the greeting 'Namaste! How can I help your farm today?', a large green microphone labelled 'Tap to speak', three cards — crop care, weather, government schemes — and the question box at the bottom" width="100%"></a>
+  <a href="https://multilingual-agri-ai-agent.onrender.com"><img src="assets/screenshots/app-welcome.png" alt="The live web app: the village and language buttons in the top bar, the greeting 'Namaste! How can I help your farm today?', a large green microphone labelled 'Tap to speak', three cards — crop care, weather, government schemes — and the question box at the bottom" width="100%"></a>
 </p>
 <p align="center"><sub>The live app at <a href="https://multilingual-agri-ai-agent.onrender.com">multilingual-agri-ai-agent.onrender.com</a>, unedited — one big microphone, the farmer's village and language in the top bar, and what it can help with.</sub></p>
 
@@ -120,6 +120,7 @@ field, may not read comfortably, and has never used an AI app.
 | | |
 |---|---|
 | 🎙️ **Voice-first, 9 languages** | English, हिंदी, ਪੰਜਾਬੀ, मराठी, বাংলা, తెలుగు, தமிழ், ગુજરાતી, ಕನ್ನಡ — Whisper-large-v3 with the language forced to the farmer's choice, the whole interface translated, the answer written and spoken back. Adding a language is adding one file in `app/locales/` |
+| 🔊 **Always a voice** | If the server's text-to-speech is refused or down, the phone's own voice reads the answer, sentence by sentence |
 | 🔢 **No invented doses** | Every number in an answer must appear in the facts it was written from. A wrong one is sent back for correction; if it stays wrong, that sentence is dropped before the farmer sees or hears it |
 | 👂 **The farmer's words win** | If speech recognition or the model misreads a crop, age or scheme, the word the farmer actually said decides. An age nobody can confirm is asked again, never guessed |
 | 💬 **A real conversation** | Chat thread with a typing indicator; follow-ups like *"40 days"* or *"Nashik"* complete the question that was asked back |
@@ -327,13 +328,13 @@ a browser test that presses every button of the web app in a real Chrome:
 
 ```mermaid
 pie showData
-    title 551 automated checks, all passing
+    title 552 automated checks, all passing
     "Nine languages, number check, privacy" : 117
     "Crop & scheme knowledge base" : 92
     "Spray / irrigate verdicts" : 50
     "Scheme eligibility" : 28
     "Voice journeys in 4 languages" : 80
-    "Every button, in a real browser" : 39
+    "Every button, in a real browser" : 40
     "LangChain agent + fallback" : 34
     "4-language interface" : 34
     "Web API" : 23

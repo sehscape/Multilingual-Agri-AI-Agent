@@ -18,6 +18,7 @@ Languages: Hindi (hi), Marathi (mr), Punjabi (pa), English (en).
 """
 from __future__ import annotations
 
+import os
 import tempfile
 import time
 from abc import ABC, abstractmethod
@@ -111,12 +112,14 @@ class GttsTTS(BaseTTS):
         except Exception as exc:
             logger.warning("gTTS parallel synthesis failed (%s) — retrying in one go.", exc)
             try:
-                gTTS(text=text, lang=lang).save(path)
+                # Google sometimes refuses one of its addresses to a cloud host.
+                gTTS(text=text, lang=lang, tld="co.in").save(path)
                 logger.info("gTTS | %s | %d chars | %.1fs (sequential) → %s",
                             lang, len(text), time.time() - t0, path)
                 return path
             except Exception as exc2:
-                logger.error("gTTS failed (%s) — no audio; text answer still shown.", exc2)
+                logger.error("gTTS failed (%s) — no audio; the browser's own voice takes over.", exc2)
+                os.remove(path)
                 return None
 
 
