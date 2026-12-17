@@ -4,8 +4,8 @@ Two ways to show this project running:
 
 | Path | Cost | Up 24/7? | Features | Use it for |
 |---|---|---|---|---|
-| **A. Google Colab** | Free | ❌ Only while the tab is open | **Everything** — mic in 4 languages, LangChain agent on a real LLM, semantic search, voice | Live demo / viva |
-| **B. Render (Lite)** | Free | ✅ Yes (sleeps when idle, wakes on visit) | With a free Groq key: **mic + answers in all 4 languages**, ask-backs for missing details, LangChain agent, weather, crop advice, keyword scheme search, voice reply. Without the key: typed English only | A permanent link for farmers |
+| **A. Google Colab** | Free | ❌ Only while the tab is open | **Everything** — mic in 9 languages, LangChain agent on a real LLM, semantic search, voice | Live demo / viva |
+| **B. Render (Lite)** | Free | ✅ Yes (sleeps when idle, wakes on visit) | With a free Groq key: **mic + answers in all 9 languages**, ask-backs for missing details, LangChain agent, weather, crop advice, keyword scheme search, voice reply. Without the key: typed English only | A permanent link for farmers |
 
 **Currently live:** https://multilingual-agri-ai-agent.onrender.com (option B),
 created from `render.yaml` as a Blueprint. Every push to `main` redeploys it
@@ -129,7 +129,7 @@ using only the facts the app's tools found. Free plan, no credit card.
 4. Then **Manual Deploy → Deploy latest commit** (loads the newest code with the key).
 5. When the deploy is live, open the site: the big microphone is there, and
    `/api/health` on the same address reports
-   `lite · voice groq whisper-large-v3 · llm groq openai/gpt-oss-120b · … · 4 languages`.
+   `lite · voice groq whisper-large-v3 · llm groq openai/gpt-oss-120b · … · 9 languages`.
 
 ### 3. (Optional) Use it on your laptop too
 
@@ -170,3 +170,24 @@ If you move to **Render Standard** ($25/mo, 2 GB) or another host with enough RA
    `USE_HF_INFERENCE_API=false`, `USE_STUB_RAG=false`, `TTS_ENGINE=gtts`.
 4. Add a `packages.txt` install step for `ffmpeg` (Render: add it under
    *Settings → Build* or use a Docker deploy).
+
+---
+
+## Going commercial
+
+The code is ready for paying customers. These points are outside the code, and
+each one matters before money changes hands.
+
+| What | Why | What to do |
+|---|---|---|
+| **Weather** | Open-Meteo's free API is for non-commercial use only | Buy a [plan](https://open-meteo.com/en/pricing) and set `OPEN_METEO_API_KEY` |
+| **Voice** | gTTS uses an unofficial Google Translate endpoint: no licence, no guarantee | Enable [Google Cloud Text-to-Speech](https://cloud.google.com/text-to-speech) and set `GOOGLE_TTS_API_KEY`; it replaces gTTS |
+| **AI quota** | Groq's free plan covers roughly 50-60 full answers a day, shared by everyone | Move the key to a paid Groq plan. Nothing to change here |
+| **Hosting** | The free Render instance sleeps after 15 idle minutes | Change `plan: free` to a paid plan in `render.yaml`, and add your own domain |
+| **Who you are** | The privacy and terms pages must name the operator | Set `BUSINESS_NAME` and `CONTACT_EMAIL` |
+| **Legal text** | `/privacy` and `/terms` are drafts, not legal advice | Have a lawyer check them against India's data-protection law (DPDP Act, 2023) |
+| **The advice** | Doses and scheme amounts are hand-written | Have an agronomist or your KVK sign off every file in `data/`, and review it yearly |
+| **The languages** | Five of the nine have not been read by a native speaker | Have one person per language read `app/locales/<code>.json` |
+| **Licence** | The repository is public under MIT: anyone may copy and sell it | Decide whether to keep it, or make the repository private and change `LICENSE` |
+
+All the settings are entered in Render under **Environment**; none belong in the repository.

@@ -15,11 +15,15 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
+from app import locales
 from app.config import CROPS_DIR, DATA_DIR
 
-LANGS = ("en", "hi", "pa", "mr")
-_INDIC = "ऀ-੿"   # Devanagari, Bengali and Gurmukhi blocks
+LANGS = ("en", "hi", "pa", "mr") + tuple(locales.extra())
+_INDIC = "ऀ-ൿ"   # every Indian script, Devanagari to Malayalam
 _WORD_END = rf"[\w{_INDIC}]*"
+# A crop word that also begins another word: ಹತ್ತಿ (cotton) / ಹತ್ತಿರ (near),
+# મગ (moong) / a misheard મગફળી (groundnut).
+_NOT_FOLLOWED_BY = {"ಹತ್ತಿ": "ರ", "મગ": "[ફજ્]"}
 
 # Crops the knowledge base does not cover, recognised so the farmer is told so
 # plainly instead of being asked "which crop?" again. Short local words that
@@ -58,6 +62,9 @@ def crops() -> dict[str, dict]:
     for path in Path(CROPS_DIR).glob("*.json"):
         with path.open(encoding="utf-8") as f:
             data = json.load(f)
+        for lang, loc in locales.extra().items():
+            name, *others = loc["crops"][data["name"]]
+            data["names"][lang], data.setdefault("aliases", {})[lang] = name, others
         found.append((data.get("order", 99), data["name"], data))
     return {name: data for _, name, data in sorted(found, key=lambda x: (x[0], x[1]))}
 
@@ -101,12 +108,12 @@ def _languages_for(lang: Optional[str]) -> tuple[str, ...]:
         return ("en", "mr")
     if lang == "pa":
         return ("en", "pa", "hi")
-    if lang == "hi":
-        return ("en", "hi")
+    if lang in LANGS and lang != "en":
+        return ("en", lang)
     return LANGS
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=16)
 def _crop_patterns(lang: Optional[str]) -> list[tuple[re.Pattern, int, str, bool]]:
     patterns = []
     entries = [(name, crop_words(name, _languages_for(lang)), True) for name in crops()]
@@ -116,7 +123,10 @@ def _crop_patterns(lang: Optional[str]) -> list[tuple[re.Pattern, int, str, bool
             if word.isascii():   # whole English words: "rice" must not fire inside "price"
                 rx = rf"(?<![a-z]){re.escape(word)}(?:e?s)?(?![a-z])"
             else:                # word starts: "कापस" also matches "कापसाला"; "ऊस" not "पाऊस"
-                rx = rf"(?<![\w{_INDIC}]){re.escape(word)}{_WORD_END}"
+                rx = rf"(?<![\w{_INDIC}]){re.escape(word)}"
+                if word in _NOT_FOLLOWED_BY:
+                    rx += f"(?!{_NOT_FOLLOWED_BY[word]})"
+                rx += _WORD_END
             patterns.append((re.compile(rx), len(word), name, known))
     return patterns
 
@@ -151,6 +161,13 @@ def find_crop(text: str, lang: Optional[str] = None) -> Optional[CropMention]:
     return CropMention(crop=best[3], words=text[best[0]:best[1]], known=best[4])
 
 
+def mentions_crop(text: str, name: str, lang: Optional[str] = None) -> bool:
+    """True if one of this crop's own words is in the text."""
+    low = (text or "").lower()
+    return any(rx.search(low) for rx, _, crop_name, known in _crop_patterns(lang)
+               if known and crop_name == name)
+
+
 def resolve_crop(name: Optional[str]) -> Optional[str]:
     """A single crop name in any language or spelling ("paddy", "tur",
     "ਝੋਨਾ", "chickpeas") → the knowledge-base crop, or None."""
@@ -173,7 +190,12 @@ def resolve_crop(name: Optional[str]) -> Optional[str]:
 def schemes() -> dict[str, dict]:
     """Every scheme, keyed by id, in the order they are checked."""
     with (DATA_DIR / "schemes" / "schemes.json").open(encoding="utf-8") as f:
-        return {s["id"]: s for s in json.load(f)}
+        found = {s["id"]: s for s in json.load(f)}
+    for lang, loc in locales.extra().items():
+        for sid, (name, benefit, *words) in loc["schemes"].items():
+            found[sid]["names"][lang], found[sid]["benefit"][lang] = name, benefit
+            found[sid]["match"]["names"] += words
+    return found
 
 
 def scheme_ids() -> tuple[str, ...]:
@@ -206,6 +228,11 @@ def names_a_scheme(text: str) -> bool:
     """True if the text names a scheme outright ("PM-KUSUM", "सोलर पंप")."""
     low = (text or "").lower()
     return any(w.lower() in low for s in schemes().values() for w in s["match"]["names"])
+
+
+def named_scheme(text: str) -> Optional[str]:
+    """The scheme the text names outright, or None."""
+    return find_scheme(text) if names_a_scheme(text) else None
 
 
 def scheme_title(source: str) -> str:

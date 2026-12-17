@@ -29,3 +29,12 @@ services:
       # Secret — entered in the Render dashboard, never stored in the repo.
       - key: GROQ_API_KEY
         sync: false
+      # Fill these in before selling the service (see DEPLOY.md, section "Going commercial").
+      - key: BUSINESS_NAME
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: OPEN_METEO_API_KEY
+        sync: false
+      - key: GOOGLE_TTS_API_KEY
+        sync: false

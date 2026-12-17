@@ -95,6 +95,11 @@ def get_crop_context(crop_name: Optional[str], crop_stage_days: Optional[int]) -
                 f"Watch for     : {', '.join(stage.get('watch_for', []))}",
                 f"Tips          : {' | '.join(stage.get('tips', []))}",
             ]
+            following = [s for s in data["stages"] if s["days_range"][0] > crop_stage_days]
+            if following:   # so "which fertilizer?" between two doses gets the next one
+                nxt = following[0]
+                lines.append(f"Next stage    : {nxt['name']} from day {nxt['days_range'][0]}. "
+                             f"Its fertilizer: {nxt['fertilizer']}")
 
     # Common pests and diseases (summary)
     pests = data.get("common_pests", [])

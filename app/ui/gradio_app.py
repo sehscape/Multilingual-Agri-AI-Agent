@@ -27,8 +27,9 @@ from app.config import (
     AGENT_BACKEND, USE_GROQ, GROQ_LLM_MODELS, GROQ_STT_MODEL, STT_ENGINE,
     VOICE_READY, REGIONAL_READY,
 )
+from app import locales
 from app.ui.i18n import (
-    DEFAULT_LANG, LANG_CHOICES, LANG_CODES, SPOKEN_EXAMPLES, lang_name, normalize_lang, t,
+    BASE_CHOICES, BASE_CODES, DEFAULT_LANG, SPOKEN_EXAMPLES, lang_name, normalize_lang, t,
 )
 
 logger = get_logger(__name__)
@@ -41,8 +42,8 @@ _GROQ_ERROR_KEYS = {"rate_limit": "err_busy", "too_large": "err_too_long"}
 
 
 def _has_indic(text: str) -> bool:
-    """True if text contains Devanagari (U+0900–097F) or Gurmukhi (U+0A00–0A7F)."""
-    return any(0x0900 <= ord(ch) <= 0x0A7F for ch in text)
+    """True if text contains any Indian script, Devanagari to Malayalam."""
+    return any(0x0900 <= ord(ch) <= 0x0D7F for ch in text)
 
 
 def _typed_language(text: str, ui_lang: str) -> str:
@@ -51,7 +52,7 @@ def _typed_language(text: str, ui_lang: str) -> str:
         return "pa"
     if any(0x0900 <= ord(ch) <= 0x097F for ch in text):
         return ui_lang if ui_lang in ("hi", "mr") else "hi"
-    return "en"
+    return locales.language_of(text) or "en"
 
 # ── Singletons ────────────────────────────────────────────────────────────────
 _stt = None
@@ -439,7 +440,7 @@ def _pipeline_iter(audio, text_query, location, lang, pending=None, speak=True):
         except Exception as e:
             logger.error("Answer writing failed: %s", e)
             trace.append(f"[Answer] LLM failed ({e}) — rule-based English answer")
-    if answer is None and lang != "en" and _MT_READY:
+    if answer is None and lang in ("hi", "mr", "pa") and _MT_READY:
         t0 = time.time()
         try:
             answer = _get_translator().translate_from_english(state.english_answer, lang)
@@ -1493,7 +1494,7 @@ def _mic_css() -> str:
     def quoted(text: str) -> str:
         return '"' + text.replace('"', r'\"') + '"'
     rules = []
-    for code in LANG_CODES:
+    for code in BASE_CODES:
         page = ":root" if code == DEFAULT_LANG else f'html[lang="{code}"]'
         rules.append(f"{page} .ag-mic button.record-button::after "
                      f"{{ content: {quoted(t('mic_tap', code))}; }}")
@@ -1638,7 +1639,7 @@ def build_ui() -> gr.Blocks:
         with gr.Row(equal_height=True, elem_classes=["ag-topbar"]):
             brand_html = gr.HTML(_brand_html(lang))
             lang_radio = gr.Radio(
-                choices=LANG_CHOICES,
+                choices=BASE_CHOICES,
                 value=lang,
                 label=t("lang_picker", lang),
                 show_label=False,

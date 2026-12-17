@@ -1,0 +1,31 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LITE_MODE: "true"          # the build that runs on the free host
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-lite.txt
+      - run: pip install -r requirements-lite.txt
+      # These need no API key and no outside service.
+      - run: python scripts/test_languages.py
+      - run: python scripts/test_voice_languages.py
+      - run: python scripts/test_knowledge.py
+      - run: python scripts/test_field_work.py
+      - run: python scripts/test_eligibility.py

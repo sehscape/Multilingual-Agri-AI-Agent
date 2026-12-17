@@ -30,7 +30,8 @@
   --aurora-c: rgba(96, 178, 255, .10);
   --radius: 22px;
   --radius-sm: 14px;
-  --font: "Inter", "Noto Sans Devanagari", "Noto Sans Gurmukhi", system-ui, -apple-system,
+  --font: "Inter", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Sans Bengali", "Noto Sans Telugu",
+          "Noto Sans Tamil", "Noto Sans Gujarati", "Noto Sans Kannada", system-ui, -apple-system,
           "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   --dock-h: 148px;
@@ -88,7 +89,7 @@ a { color: var(--primary); }
 .ic .fill, svg .fill { fill: currentColor; stroke: none; }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 10px; }
 [hidden] { display: none !important; }
-:lang(hi), :lang(mr), :lang(pa) { line-height: 1.65; }
+:lang(hi), :lang(mr), :lang(pa), :lang(bn), :lang(te), :lang(ta), :lang(gu), :lang(kn) { line-height: 1.65; }
 
 /* Soft moving light behind everything */
 .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
@@ -136,16 +137,6 @@ a { color: var(--primary); }
 .pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill .ic { width: 17px; height: 17px; color: var(--primary); }
 .pill:hover { border-color: var(--primary); }
-
-.langs { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2);
-         border: 1px solid var(--line); }
-.langs button {
-  border: 0; background: transparent; padding: 6px 11px; border-radius: 999px;
-  font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap;
-  transition: background .15s, color .15s;
-}
-.langs button[aria-checked="true"] { background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-sm); }
-.langs button:hover { color: var(--text); }
 
 .icon-btn {
   display: grid; place-items: center; width: 40px; height: 40px; flex: none;
@@ -441,6 +432,7 @@ a { color: var(--primary); }
   transition: border-color .15s, transform .12s;
 }
 .lang-grid button:hover { border-color: var(--primary); transform: translateY(-1px); }
+.lang-grid button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
 .lang-grid b { font-size: 22px; font-weight: 800; }
 .lang-grid span { font-size: 13.5px; color: var(--muted); font-weight: 600; }
 .field {
@@ -502,6 +494,20 @@ a { color: var(--primary); }
 .el-actions .ghost-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .el-actions .ic { width: 16px; height: 16px; }
 
+/* Letters of these scripts hang below the line: give headings room. */
+.headline:lang(bn), .headline:lang(te), .headline:lang(ta), .headline:lang(gu), .headline:lang(kn) { line-height: 1.35; padding-bottom: .12em; }
+#input::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Privacy line, and the /privacy and /terms pages */
+.legal { margin: 22px auto 0; max-width: 560px; font-size: 13px; color: var(--muted); }
+.legal a { font-weight: 700; white-space: nowrap; }
+.legal-doc { max-width: 720px; margin: 0 auto; padding: 28px 20px 64px; }
+.legal-doc h1 { font-size: 32px; letter-spacing: -.02em; margin: 12px 0 4px; }
+.legal-doc h2 { font-size: 20px; margin: 32px 0 8px; }
+.legal-doc table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 15px; }
+.legal-doc th, .legal-doc td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line-2); text-align: left; vertical-align: top; }
+.legal-doc li { margin: 6px 0; }
+
 /* ═══ Toast ═══ */
 .toast {
   position: fixed; left: 50%; bottom: calc(var(--dock-h) + 8px); z-index: 70;
@@ -519,10 +525,7 @@ a { color: var(--primary); }
 /* ═══ Smaller screens ═══ */
 /* The four-way language switch needs room; below that, one button opens the
    language sheet instead. */
-.pill--lang { display: none; }
 @media (max-width: 900px) {
-  .langs { display: none; }
-  .pill--lang { display: inline-flex; }
 }
 @media (max-width: 720px) {
   .bento { grid-template-columns: 1fr; gap: 8px; }

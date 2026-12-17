@@ -14,8 +14,10 @@ const store = {
   },
 };
 
-const LOCALES = { en: "en-IN", hi: "hi-IN", pa: "pa-IN", mr: "mr-IN" };
-const NATIVE = { en: "English", hi: "हिंदी", pa: "ਪੰਜਾਬੀ", mr: "मराठी" };
+const LOCALES = { en: "en-IN", hi: "hi-IN", pa: "pa-IN", mr: "mr-IN",
+                  bn: "bn-IN", te: "te-IN", ta: "ta-IN", gu: "gu-IN", kn: "kn-IN" };
+const NATIVE = { en: "English", hi: "हिंदी", pa: "ਪੰਜਾਬੀ", mr: "मराठी",
+                 bn: "বাংলা", te: "తెలుగు", ta: "தமிழ்", gu: "ગુજરાતી", kn: "ಕನ್ನಡ" };
 const EXAMPLE_ICONS = ["🌾", "🌦️", "🏛️", "🌿"];
 const AGE_CHOICES = [20, 40, 60, 90];
 const MAX_RECORDING_S = 60;
@@ -41,7 +43,7 @@ const el = {
   thread: $("#thread"), welcome: $("#welcome"), input: $("#input"), send: $("#sendBtn"),
   mic: $("#micBtn"), orb: $("#orbBtn"), quick: $("#quick"), dock: $("#dock"),
   player: $("#player"), toast: $("#toast"), recorder: $("#recorder"), wave: $("#wave"),
-  recTime: $("#recTime"), langs: $("#langs"), langBtn: $("#langBtn"), langLabel: $("#langLabel"),
+  recTime: $("#recTime"), langBtn: $("#langBtn"), langLabel: $("#langLabel"),
   langDialog: $("#langDialog"), langGrid: $("#langGrid"), langTitle: $("#langTitle"),
   placeBtn: $("#placeBtn"), placeLabel: $("#placeLabel"), placeDialog: $("#placeDialog"),
   placeInput: $("#placeInput"), newBtn: $("#newBtn"), themeBtn: $("#themeBtn"), installBtn: $("#installBtn"),
@@ -75,7 +77,7 @@ function toast(message, ms = 3600) {
 // ── Language ─────────────────────────────────────────────────────────────────
 function guessLanguage() {
   const nav = (navigator.language || "").toLowerCase();
-  return ["hi", "pa", "mr"].find((code) => nav.startsWith(code)) || "en";
+  return state.config.languages.map((l) => l.code).find((code) => nav.startsWith(code)) || "en";
 }
 
 function heroBodyKey() {
@@ -85,7 +87,7 @@ function heroBodyKey() {
 }
 
 function applyLanguage(lang) {
-  state.lang = LOCALES[lang] ? lang : "en";
+  state.lang = state.config.strings[lang] ? lang : "en";
   store.set("ag_lang", state.lang);
   document.documentElement.lang = state.lang;
 
@@ -99,7 +101,7 @@ function applyLanguage(lang) {
   // Typed-only build (no speech service): questions are typed in English.
   if (!state.config.voice) el.input.placeholder = t("text_placeholder");
 
-  el.langs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.lang === state.lang)));
+  el.langGrid.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
   el.langLabel.textContent = NATIVE[state.lang];
   renderBento();
   renderExamples();
@@ -108,12 +110,6 @@ function applyLanguage(lang) {
 }
 
 function renderLanguageSwitch() {
-  el.langs.innerHTML = state.config.languages.map(({ code }) =>
-    `<button type="button" role="radio" data-lang="${code}" aria-checked="false" lang="${code}">${NATIVE[code]}</button>`).join("");
-  el.langs.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-lang]");
-    if (button) applyLanguage(button.dataset.lang);
-  });
   el.langGrid.innerHTML = state.config.languages.map(({ code }) =>
     `<button type="button" data-lang="${code}" lang="${code}"><b>${NATIVE[code]}</b>` +
     `<span>${escapeHtml(state.config.lang_names.en[code])}</span></button>`).join("");

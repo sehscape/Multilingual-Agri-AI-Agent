@@ -13,8 +13,12 @@ The API key is only ever sent in the Authorization header — never logged.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
+import threading
 import time
+from collections import OrderedDict
 from typing import Optional
 
 import requests
@@ -26,6 +30,13 @@ logger = get_logger(__name__)
 
 # Groq's free plan accepts audio files up to 25 MB.
 _MAX_AUDIO_BYTES = 24 * 1024 * 1024
+
+
+# The same question with the same facts gets the same reply, without spending
+# quota again. A changed forecast or a new day changes the prompt, so a stale
+# answer is never served. In memory only, keyed by a hash, gone after 6 hours.
+_CACHE_TTL = 6 * 3600
+_CACHE_SIZE = 500
 
 
 class GroqError(RuntimeError):
@@ -61,6 +72,8 @@ class GroqClient:
         self.last_model: Optional[str] = None
         self._dead: set[str] = set()
         self._session = requests.Session()
+        self._cache: OrderedDict[str, tuple[float, str]] = OrderedDict()
+        self._cache_lock = threading.Lock()
 
     # ── HTTP ──────────────────────────────────────────────────────────────────
     def _post(self, path: str, **kwargs) -> requests.Response:
@@ -109,7 +122,24 @@ class GroqClient:
     # ── Chat ──────────────────────────────────────────────────────────────────
     def chat(self, messages: list[dict], *, json_mode: bool = False,
              max_tokens: int = 800, temperature: float = 0.2) -> str:
-        """Reply text from the first model on the list that can answer."""
+        """Reply text: remembered, or from the first model that can answer."""
+        key = hashlib.sha256(json.dumps([messages, json_mode, max_tokens], ensure_ascii=False)
+                             .encode("utf-8")).hexdigest()
+        with self._cache_lock:
+            hit = self._cache.get(key)
+            if hit and time.time() - hit[0] < _CACHE_TTL:
+                self._cache.move_to_end(key)
+                self.last_model = "cache"
+                return hit[1]
+        text = self._chat_uncached(messages, json_mode, max_tokens, temperature)
+        with self._cache_lock:
+            self._cache[key] = (time.time(), text)
+            while len(self._cache) > _CACHE_SIZE:
+                self._cache.popitem(last=False)
+        return text
+
+    def _chat_uncached(self, messages: list[dict], json_mode: bool,
+                       max_tokens: int, temperature: float) -> str:
         last: Optional[GroqError] = None
         for attempt in range(2):
             waits = []

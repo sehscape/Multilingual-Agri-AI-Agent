@@ -1,13 +1,14 @@
 """Web app and JSON API.
 
     GET  /                the farmer-facing web app (app/web/static)
-    GET  /api/config      languages, every on-screen message in 4 languages,
+    GET  /api/config      languages, every on-screen message in each language,
                           sample questions and crop names
     POST /api/ask         a typed question             → the answer, as JSON
     POST /api/voice       a recorded question (audio)  → the answer, as JSON
     POST /api/speak       {text, lang}                 → the answer read aloud (MP3)
     GET  /api/health      liveness, and which engines are switched on
     GET  /api/docs        interactive API docs
+    GET  /privacy /terms  what is sent where, and what the advice is not
          /classic         the original Gradio screen, on the same pipeline
 
 The question pipeline is app.ui.gradio_app._pipeline_iter — shared with the
@@ -23,16 +24,18 @@ import tempfile
 import threading
 import time
 from collections import defaultdict, deque
+from html import escape
 from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from app.config import DEV_MODE, REGIONAL_READY, VOICE_READY
+from app.config import BUSINESS_NAME, CONTACT_EMAIL, DEV_MODE, REGIONAL_READY, VOICE_READY
 from app.ui.i18n import (
     CROP_NAMES, DEFAULT_LANG, LANG_CHOICES, LANG_CODES, LANG_NAMES, STRINGS, normalize_lang, t,
 )
@@ -86,9 +89,24 @@ _speak_limit = _RateLimit(40)
 
 
 def _client(request: Request) -> str:
-    # Render (and most hosts) put the visitor's address first in X-Forwarded-For.
+    # Cloudflare, in front of Render, overwrites this header, so a visitor cannot
+    # fake it. X-Forwarded-For (first entry) is for other hosts.
+    if cloudflare := request.headers.get("cf-connecting-ip"):
+        return cloudflare
     forwarded = request.headers.get("x-forwarded-for", "")
     return forwarded.split(",")[0].strip() or (request.client.host if request.client else "?")
+
+
+# What a page may load: our own files, Google's fonts, and audio made in the browser.
+_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob: data:; "
+        "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Strict-Transport-Security": "max-age=31536000",
+    "Permissions-Policy": "microphone=(self), geolocation=(self), camera=(), payment=()",
+}
 
 
 def _too_many(lang: str) -> JSONResponse:
@@ -185,9 +203,19 @@ def _config() -> dict:
 
 def create_app(with_classic: bool = True) -> FastAPI:
     app = FastAPI(title="Agri Assistant API",
-                  description="Voice-first farm advice in English, Hindi, Punjabi and Marathi.",
-                  version="2.0", docs_url="/api/docs", redoc_url=None)
+                  description="Voice-first farm advice in Indian languages.",
+                  version="3.0", docs_url="/api/docs", redoc_url=None)
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.update(_HEADERS)
+        # The classic (Gradio) screen and the API docs bring inline scripts of their own.
+        if not request.url.path.startswith(("/classic", "/api/docs")):
+            response.headers["Content-Security-Policy"] = _CSP
+        return response
 
     def page(name: str, media_type: Optional[str] = None) -> FileResponse:
         # The shell must never be stale after a deploy; the service worker
@@ -198,6 +226,21 @@ def create_app(with_classic: bool = True) -> FastAPI:
     @app.get("/", include_in_schema=False)
     def index():
         return page("index.html")
+
+    def legal(name: str) -> HTMLResponse:
+        contact = (f'Contact: <a href="mailto:{escape(CONTACT_EMAIL)}">{escape(CONTACT_EMAIL)}</a>.'
+                   if CONTACT_EMAIL else "")
+        text = (STATIC / name).read_text(encoding="utf-8")
+        return HTMLResponse(text.replace("{{BUSINESS_NAME}}", escape(BUSINESS_NAME or "the owner of this website"))
+                            .replace("{{CONTACT}}", contact))
+
+    @app.get("/privacy", include_in_schema=False)
+    def privacy():
+        return legal("privacy.html")
+
+    @app.get("/terms", include_in_schema=False)
+    def terms():
+        return legal("terms.html")
 
     @app.get("/sw.js", include_in_schema=False)
     def service_worker():
@@ -249,7 +292,7 @@ def create_app(with_classic: bool = True) -> FastAPI:
             raise HTTPException(400, t("err_no_input_lite", lang))
         if not _ask_limit.allow(_client(request)):
             return _too_many(lang)
-        data = await audio.read()
+        data = await audio.read(_MAX_AUDIO_BYTES + 1)
         if not data:
             raise HTTPException(400, t("err_no_speech", lang))
         if len(data) > _MAX_AUDIO_BYTES:

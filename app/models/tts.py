@@ -9,6 +9,8 @@ Interface:
 
 Engines (selected via TTS_ENGINE in .env):
     "gtts"   → Google TTS. Lightweight, CPU-friendly, needs internet. Dev default.
+    "google" → Google Cloud Text-to-Speech. Licensed for commercial use; needs
+               GOOGLE_TTS_API_KEY.
     "parler" → ai4bharat/indic-parler-tts. Production quality, large, GPU.
     "stub"   → returns None (no audio).
 
@@ -21,13 +23,14 @@ import time
 from abc import ABC, abstractmethod
 from typing import Optional
 
-from app.config import TTS_ENGINE, TTS_MODEL_ID
+from app.config import GOOGLE_TTS_API_KEY, TTS_ENGINE, TTS_MODEL_ID
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
 
 # Human-readable language names (used to steer the Parler voice description).
-_LANG_NAME = {"hi": "Hindi", "mr": "Marathi", "pa": "Punjabi", "en": "English"}
+_LANG_NAME = {"hi": "Hindi", "mr": "Marathi", "pa": "Punjabi", "en": "English",
+              "bn": "Bengali", "te": "Telugu", "ta": "Tamil", "gu": "Gujarati", "kn": "Kannada"}
 
 
 class BaseTTS(ABC):
@@ -74,7 +77,7 @@ class GttsTTS(BaseTTS):
     the MP3 parts are joined, which is what a farmer waits on.
     """
 
-    _GTTS_LANG = {"hi": "hi", "mr": "mr", "pa": "pa", "en": "en"}
+    _GTTS_LANG = {code: code for code in ("en", "hi", "mr", "pa", "bn", "te", "ta", "gu", "kn")}
     _WORKERS = 4
 
     def generate(self, text: str, language: str) -> Optional[str]:
@@ -115,6 +118,35 @@ class GttsTTS(BaseTTS):
             except Exception as exc2:
                 logger.error("gTTS failed (%s) — no audio; text answer still shown.", exc2)
                 return None
+
+
+class GoogleCloudTTS(BaseTTS):
+    """Google Cloud Text-to-Speech — the voice to use when the app is sold."""
+
+    _URL = "https://texttospeech.googleapis.com/v1/text:synthesize"
+    _LIMIT = 1500      # characters; a request may hold 5,000 bytes, 3 per Indian letter
+
+    def generate(self, text: str, language: str) -> Optional[str]:
+        if not text or not text.strip():
+            return None
+        import base64
+
+        import requests
+        try:
+            audio = b""
+            for piece in _speech_chunks(text, self._LIMIT):
+                resp = requests.post(
+                    self._URL, headers={"X-Goog-Api-Key": GOOGLE_TTS_API_KEY}, timeout=30,
+                    json={"input": {"text": piece}, "voice": {"languageCode": f"{language}-IN"},
+                          "audioConfig": {"audioEncoding": "MP3"}})
+                resp.raise_for_status()
+                audio += base64.b64decode(resp.json()["audioContent"])
+        except Exception as exc:
+            logger.error("Google Cloud TTS failed (%s) — text answer still shown.", exc)
+            return None
+        with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as fh:
+            fh.write(audio)
+        return fh.name
 
 
 class IndicParlerTTS(BaseTTS):
@@ -194,6 +226,8 @@ def get_tts(device: str = "cpu", engine: Optional[str] = None) -> BaseTTS:
     engine = (engine or TTS_ENGINE).lower()
     if engine == "stub":
         return StubTTS()
+    if engine == "google":
+        return GoogleCloudTTS()
     if engine == "parler":
         return IndicParlerTTS(device=device)
     return GttsTTS()  # default: lightweight, CPU-friendly

@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from app import knowledge
+from app import knowledge, locales
 
 QUESTIONS = {   # question → its answers, in the order they are asked
     "state": ("mh", "pb", "hr", "up", "dl", "other"),
@@ -45,6 +45,8 @@ _LAND_RECORD = {
     "other": {"en": "khatauni / khasra", "hi": "खतौनी / खसरा", "pa": "ਖਤੌਨੀ / ਖਸਰਾ", "mr": "खतौनी / खसरा"},
 }
 _LAND_RECORD["hr"] = _LAND_RECORD["pb"]
+for _code, _loc in locales.extra().items():   # the paper's name in that language's own state
+    _LAND_RECORD["other"][_code] = _loc["land_record"]
 
 
 def clean(answers: dict) -> Optional[dict]:
@@ -131,7 +133,8 @@ def check(answers: dict, lang: str) -> Optional[dict]:
     count = sum(r["level"] == "yes" for r in rows)
     docs = [t("el_doc_aadhaar", lang), t("el_doc_bank", lang), t("el_doc_mobile", lang)]
     if a["land"] != "none":
-        record = _LAND_RECORD.get(a["state"], _LAND_RECORD["other"])[lang]
+        record = _LAND_RECORD.get(a["state"], _LAND_RECORD["other"])
+        record = record.get(lang) or record["en"]
         docs.append(t("el_doc_land", lang, record=record))
     if a["land"] == "lease":
         docs.append(t("el_doc_lease", lang))

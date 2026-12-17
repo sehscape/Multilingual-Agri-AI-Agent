@@ -61,9 +61,24 @@ const isOpen = (p, id) => p.locator(id).evaluate((d) => d.open);
   await p.waitForTimeout(300);
   check("language sheet → Hindi: the whole page switches", (await brand(p)).includes("कृषि") && !(await isOpen(p, "#langDialog")));
   if (voiceOn) check("mic labelled in Hindi", (await p.locator(".orb-label").innerText()).includes("बोलने"));
-  await p.locator('#langs button[data-lang="en"]').click();
+  await p.locator("#langBtn").click();
+  const offered = await p.locator("#langGrid button").count();
+  await p.locator('#langGrid button[data-lang="en"]').click();
   check("language switch → English", (await brand(p)) === "Agri Assistant"
-        && (await p.locator('#langs button[data-lang="en"]').getAttribute("aria-checked")) === "true");
+        && (await p.locator('#langGrid button[data-lang="en"]').getAttribute("aria-pressed")) === "true");
+  if (offered > 4) {
+    let switched = 0;
+    for (const [code, word] of [["bn", "কৃষি"], ["te", "వ్యవసాయ"], ["ta", "வேளாண்"], ["gu", "કૃષિ"], ["kn", "ಕೃಷಿ"]]) {
+      await p.locator("#langBtn").click();
+      await p.locator(`#langGrid button[data-lang="${code}"]`).click();
+      if ((await brand(p)).includes(word) && (await p.locator("#bento .tile").count()) === 3) switched += 1;
+    }
+    check("Bengali, Telugu, Tamil, Gujarati, Kannada: the whole page switches", switched === 5, `${switched}/5`);
+    await p.locator("#langBtn").click();
+    await p.locator('#langGrid button[data-lang="en"]').click();
+  }
+  check("Privacy and Terms are linked, and open", (await p.locator(".legal a").count()) === 2
+        && (await p.request.get(new URL("/privacy", p.url()).href)).ok() && (await p.request.get(new URL("/terms", p.url()).href)).ok());
 
   // ── Theme ──
   const before = await p.evaluate(() => document.documentElement.dataset.theme || "auto");
@@ -183,7 +198,8 @@ const isOpen = (p, id) => p.locator(id).evaluate((d) => d.open);
   if (!voiceOn) {
     skip("voice: mic, stop, spoken question answered", "the server has no speech service (no Groq key)");
   } else {
-    await p.locator('#langs button[data-lang="hi"]').click();
+    await p.locator("#langBtn").click();
+    await p.locator('#langGrid button[data-lang="hi"]').click();
     await p.locator("#micBtn").click();
     await p.waitForTimeout(600);
     check("mic opens the recorder with a live timer", await p.locator("#recorder").isVisible());

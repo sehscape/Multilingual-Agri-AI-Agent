@@ -19,7 +19,7 @@ import re
 from dataclasses import asdict, dataclass
 from typing import Optional
 
-from app import knowledge
+from app import knowledge, locales
 from app.models.llm import StubLLM
 from app.utils.logging import get_logger
 
@@ -38,9 +38,9 @@ _SOW_KW = ("sow", "sowing", "seed rate", "बुवाई", "बुआई", "ब
 _HARVEST_KW = ("harvest", "कटाई", "काढणी", "ਵਾਢੀ")
 # "Can I spray / irrigate today?" — field work that depends on the next hours' weather.
 _SPRAY_KW = ("spray", "छिड़काव", "छिडकाव", "छिड़क", "छिडक", "स्प्रे", "फवारणी", "फवार",
-             "ਛਿੜਕਾਅ", "ਛਿੜਕ", "ਸਪਰੇ")
+             "ਛਿੜਕਾਅ", "ਛਿੜਕ", "ਸਪਰੇ") + locales.keywords("spray")
 _WATER_KW = ("irrigat", "water the", "water my", "watering", "सिंचाई", "पानी", "सिंचन", "पाणी",
-             "ਸਿੰਚਾਈ", "ਪਾਣੀ")
+             "ਸਿੰਚਾਈ", "ਪਾਣੀ") + locales.keywords("irrigation")
 _WHEN_EN = re.compile(r"\b(today|now|tonight|this (?:morning|evening|afternoon)|tomorrow)\b")
 # "Which schemes can I get?" — asked without naming a scheme → the eligibility checker.
 _ELIGIBLE_KW = ("eligible", "eligibility", "qualify", "which scheme", "what scheme",
@@ -50,8 +50,8 @@ _ELIGIBLE_KW = ("eligible", "eligibility", "qualify", "which scheme", "what sche
                 "कौन सी सरकारी योजना", "कौनसी सरकारी योजना", "पात्र", "योग्य",
                 "कोणत्या योजना", "कोणती योजना", "कोणकोणत्या योजना", "कोणत्या सरकारी योजना",
                 "ਕਿਹੜੀਆਂ ਸਕੀਮਾਂ", "ਕਿਹੜੀ ਸਕੀਮ", "ਕਿਹੜੀਆਂ ਯੋਜਨਾਵਾਂ", "ਕਿਹੜੀਆਂ ਸਰਕਾਰੀ ਸਕੀਮਾਂ",
-                "ਯੋਗ ਹਾਂ", "ਯੋਗਤਾ")
-_WHEN_WORDS = ("आज", "अभी", "अब", "कल", "आत्ता", "आता", "उद्या", "ਅੱਜ", "ਹੁਣ", "ਕੱਲ੍ਹ", "ਕੱਲ")
+                "ਯੋਗ ਹਾਂ", "ਯੋਗਤਾ") + locales.keywords("eligible")
+_WHEN_WORDS = ("आज", "अभी", "अब", "कल", "आत्ता", "आता", "उद्या", "ਅੱਜ", "ਹੁਣ", "ਕੱਲ੍ਹ", "ਕੱਲ") + locales.keywords("now")
 _GREETINGS = ("hello", "hi", "hey", "namaste", "namaskar", "thank", "thanks", "bye",
               "नमस्ते", "नमस्कार", "धन्यवाद", "शुक्रिया", "राम राम",
               "ਸਤ ਸ੍ਰੀ ਅਕਾਲ", "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ", "ਧੰਨਵਾਦ")
@@ -130,17 +130,17 @@ class Understanding:
 # ══════════════════════════════════════════════════════════════════════════════
 
 def _word_starts(text: str, words) -> bool:
-    return any(re.search(rf"(?<![\wऀ-੿]){re.escape(w)}", text) for w in words)
+    return any(re.search(rf"(?<![\wऀ-ൿ]){re.escape(w)}", text) for w in words)
 
 
 def _advice_topic(text: str) -> str:
     q = StubLLM._normalize(text)
     has = lambda kws: any(k in q for k in kws)  # noqa: E731
-    if has(StubLLM._PEST_KW) or has(StubLLM._REG_PEST_KW):
+    if has(StubLLM._PEST_KW) or has(StubLLM._REG_PEST_KW + locales.keywords("pest")):
         return "pest_disease"
-    if has(StubLLM._FERT_KW) or has(StubLLM._REG_FERT_KW):
+    if has(StubLLM._FERT_KW) or has(StubLLM._REG_FERT_KW + locales.keywords("fertilizer")):
         return "fertilizer"
-    if has(StubLLM._IRRIG_KW) or has(StubLLM._REG_IRRIG_KW):
+    if has(StubLLM._IRRIG_KW) or has(StubLLM._REG_IRRIG_KW + locales.keywords("irrigation")):
         return "irrigation"
     if has(_SOW_KW):
         return "sowing"
@@ -157,7 +157,7 @@ def _field_work(text: str) -> Optional[str]:
     spray = any(w in low for w in _SPRAY_KW)
     timely = (bool(_WHEN_EN.search(low)) or _word_starts(low, _WHEN_WORDS)
               or any(w in low for w in StubLLM._WEATHER_KW if w != "spray")
-              or any(w in low for w in StubLLM._REG_WEATHER_KW))
+              or any(w in low for w in StubLLM._REG_WEATHER_KW + locales.keywords("weather")))
     water = timely and any(w in low for w in _WATER_KW)
     return "both" if spray and water else "spray" if spray else "irrigate" if water else None
 
@@ -194,7 +194,7 @@ def understand_with_rules(text: str, english: Optional[str] = None,
         english=english,
         crop=c["crop"],
         crop_words=mention.words if mention else None,
-        crop_age_days=c["days"],
+        crop_age_days=c["days"] if c["days"] is not None else locales.spoken_days(text, lang),
         location=c["location"] or _english_place(english),
         saved_location=_english_city(saved_location),
         wants_weather=c["needs_weather"],
@@ -215,7 +215,7 @@ def understand_with_rules(text: str, english: Optional[str] = None,
         u.scheme = knowledge.find_scheme(routing) or "other"
         low = routing.lower()
         u.wants_eligibility = u.scheme == "other" and any(w in low for w in _ELIGIBLE_KW)
-    words = re.findall(r"[\wऀ-੿]+", text.lower())
+    words = re.findall(r"[\wऀ-ൿ]+", text.lower())
     if u.wants_anything:
         u.topic = "farming"
     elif words and len(words) <= 6 and _word_starts(" ".join(words), _GREETINGS):
@@ -230,7 +230,7 @@ def merge_followup(prev: Understanding, new: Understanding, missing: list[str],
     """Fold a short reply ("40 days", "Nashik", "wheat") into the question the
     assistant asked it about. A reply that supplies none of the missing
     details is treated as a new question."""
-    words = re.findall(r"[\wऀ-੿]+", new_text)
+    words = re.findall(r"[\wऀ-ൿ]+", new_text)
     if ("location" in missing and not new.location and not new.wants_anything
             and 0 < len(words) <= 3 and new.crop_age_days is None):
         new.location = new_text.strip(" .,!?।")        # a bare place name
@@ -261,7 +261,8 @@ def merge_followup(prev: Understanding, new: Understanding, missing: list[str],
 # LLM engine (Groq)
 # ══════════════════════════════════════════════════════════════════════════════
 
-_LANG_NAMES = {"en": "English", "hi": "Hindi", "mr": "Marathi", "pa": "Punjabi"}
+_LANG_NAMES = {"en": "English", "hi": "Hindi", "mr": "Marathi", "pa": "Punjabi",
+               **{code: loc["name"] for code, loc in locales.extra().items()}}
 _ASKED_FOR = {"age": "the crop's age in days", "location": "their village or town",
               "crop": "the crop's name"}
 
@@ -280,13 +281,13 @@ def _scheme_list() -> str:
 
 _SYSTEM_PROMPT = """You turn an Indian farmer's question into JSON for a farm advice assistant.
 
-The words may come from speech recognition, so expect spelling mistakes, missing punctuation and a mix of Hindi, Marathi, Punjabi and English words. Work out what the farmer most likely meant. Never add details the farmer did not say.
+The words may come from speech recognition, so expect spelling mistakes, missing punctuation and a mix of English and Indian-language words (Hindi, Marathi, Punjabi, Bengali, Telugu, Tamil, Gujarati, Kannada). Work out what the farmer most likely meant. Never add details the farmer did not say.
 
 The assistant knows these crops: {crops}.
 It knows these government schemes: {schemes}.
 
 Return ONLY a JSON object with these keys:
-"english": the question in clear, simple English, keeping every detail. Numbers as digits. Crop age in days (6 weeks = 42 days, 2 months = 60 days). Places in their usual English spelling.
+"english": the question in clear, simple English, keeping every detail. Numbers as digits 0-9. Crop age in days (6 weeks = 42 days, 2 months = 60 days). Places in their usual English spelling.
 "topic": "farming" (crops, farm work, weather, rain, farm schemes or loans), "greeting" (only hello, thanks or goodbye), "off_topic" (not about farming), or "unclear" (the words make no sense).
 "crop": one of {crop_ids}; "other:<english name>" for any other crop; null if no crop is named.
 "crop_words": the crop exactly as the farmer said it, or null.
@@ -389,13 +390,33 @@ def understand_with_llm(client, text: str, lang: str, saved_location: Optional[s
          {"role": "user", "content": "\n".join(lines)}],
         json_mode=True, max_tokens=700, temperature=0.0,
     )
-    logger.info("Understanding (LLM) raw: %.400s", raw)
+    logger.debug("Understanding (LLM) raw: %.400s", raw)   # the farmer's words: never in the logs
     return _parse_llm_json(raw, fallback_english=text)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Entry point
 # ══════════════════════════════════════════════════════════════════════════════
+
+def _trust_the_words(u: Understanding, rules: Understanding, text: str, lang: str,
+                     answering: bool) -> None:
+    """Where the farmer's own words settle a detail, they outrank the model's
+    reading of them: a wrong crop, age or scheme means wrong advice."""
+    if rules.supported_crop and (not u.supported_crop or not knowledge.mentions_crop(text, u.crop, lang)):
+        u.crop, u.crop_words = rules.crop, rules.crop_words
+    u.crop = u.crop or rules.crop
+    if u.wants_scheme and (named := knowledge.named_scheme(text)):
+        u.scheme = named
+    heard = u.crop_age_days
+    if rules.crop_age_days is not None:
+        u.crop_age_days = rules.crop_age_days
+    elif lang in locales.extra() and not answering and not re.search(r"\d", text):
+        # A spelled-out age the rules could not read: ask, rather than let the
+        # model turn a misheard "forty" into 48.
+        u.crop_age_days = None
+    if heard is not None and heard != u.crop_age_days:   # …nor leave 48 in its English wording
+        u.english = re.sub(rf"\b{heard}\b", str(u.crop_age_days or "some"), u.english)
+
 
 def understand(text: str, lang: str, saved_location: Optional[str] = None,
                pending: Optional[dict] = None, client=None,
@@ -411,9 +432,7 @@ def understand(text: str, lang: str, saved_location: Optional[str] = None,
             u = understand_with_llm(client, text, lang, saved_location, pending)
             # The rules still catch what the model left empty.
             if u.topic == "farming":
-                u.crop = u.crop or rules.crop
-                if u.crop_age_days is None:
-                    u.crop_age_days = rules.crop_age_days
+                _trust_the_words(u, rules, text, lang, answering=bool(pending))
                 u.location = u.location or rules.location
                 if rules.wants_eligibility and u.wants_scheme and u.scheme in (None, "other"):
                     u.wants_eligibility = True

@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from app import locales
+from app.agents.number_check import unsupported, without_unsupported
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -25,6 +27,8 @@ _LANGS = {
     "hi": ("Hindi", "Devanagari", (0x0900, 0x097F)),
     "mr": ("Marathi", "Devanagari", (0x0900, 0x097F)),
     "pa": ("Punjabi", "Gurmukhi", (0x0A00, 0x0A7F)),
+    **{code: (loc["name"], loc["script"], tuple(loc["range"]))
+       for code, loc in locales.extra().items()},
 }
 _BLOCK_LIMIT = 2200   # characters of each fact block sent to the model
 
@@ -36,7 +40,8 @@ Rules:
 - If the facts contain "Field work today", that verdict is the answer to "can I spray / irrigate now?": say it first, with its reason and the best time. If the facts do not cover something the farmer asked, say so simply and suggest the local Krishi Vigyan Kendra (KVK) or agriculture officer.
 - First answer exactly what the farmer asked in one or two sentences. Then give at most 4 short, practical steps.
 - Short, simple, spoken sentences. No markdown, no bullet symbols, no emojis, no headings.
-- Write numbers as digits. Say temperatures as "<number> degrees". Today is {today}; say "today", "tomorrow" or the weekday instead of dates.
+- When the facts describe a crop, name that crop in the first sentence (and its age, only if the facts give a "Current age"), so the farmer can hear at once if they were misunderstood. The facts are about the farmer's own crop.
+- Write numbers as digits 0-9. Say temperatures as "<number> degrees". Today is {today}; say "today", "tomorrow" or the weekday instead of dates.
 - Stay under {max_words} words."""
 
 
@@ -91,4 +96,24 @@ def write_reply(client, state, lang: str, max_words: int = 110) -> str:
         reply = clean_for_speech(client.chat(messages, max_tokens=1200, temperature=0.2))
         if _script_share(reply, lang) < 0.6:
             raise ValueError(f"the model did not write {name} in {script} script")
-    return reply
+    return _checked_numbers(client, messages, reply, user, lang)
+
+
+def _checked_numbers(client, messages, reply: str, user: str, lang: str) -> str:
+    """No dose, amount or date that the facts do not contain: ask once for a
+    corrected reply, then drop any sentence that still carries one."""
+    wrong = unsupported(reply, user)
+    if not wrong:
+        return reply
+    logger.warning("Reply has %d number(s) not in the facts — asking again.", len(wrong))
+    retry = clean_for_speech(client.chat(messages + [
+        {"role": "assistant", "content": reply},
+        {"role": "user", "content": f"These numbers are not in the facts: {', '.join(wrong)}. Write the "
+                                    "reply again in the same language and script, using only numbers "
+                                    "that appear in the facts."}], max_tokens=1200, temperature=0.1))
+    if _script_share(retry, lang) >= 0.6:
+        reply = retry
+    safe = without_unsupported(reply, user)
+    if len(safe) < 20:
+        raise ValueError("the reply's numbers could not be confirmed")
+    return safe

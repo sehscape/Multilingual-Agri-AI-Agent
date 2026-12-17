@@ -3,7 +3,8 @@
 <p align="center">
   <a href="https://multilingual-agri-ai-agent.onrender.com"><img alt="Live demo" src="https://img.shields.io/badge/%E2%96%B6%20Live%20demo-Render-D9A441?style=for-the-badge&labelColor=08090A"></a>
   <a href="https://colab.research.google.com/github/sehscape/Multilingual-Agri-AI-Agent/blob/main/notebooks/run_full_app_colab.ipynb"><img alt="Open in Colab" src="https://img.shields.io/badge/Full%20app-Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white&labelColor=08090A"></a>
-  <a href="#-quality--results"><img alt="Tests" src="https://img.shields.io/badge/checks-432%20passing-2EA44F?style=for-the-badge&labelColor=08090A"></a>
+  <a href="#-quality--results"><img alt="Tests" src="https://img.shields.io/badge/checks-551%20passing-2EA44F?style=for-the-badge&labelColor=08090A"></a>
+  <a href="https://github.com/sehscape/Multilingual-Agri-AI-Agent/actions/workflows/tests.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/sehscape/Multilingual-Agri-AI-Agent/tests.yml?branch=main&style=for-the-badge&label=CI&labelColor=08090A"></a>
 </p>
 
 <p align="center">
@@ -12,7 +13,7 @@
   <img alt="LangChain" src="https://img.shields.io/badge/LangChain-ReAct%20agent-1C3C3C?style=flat-square&logo=langchain&logoColor=white">
   <img alt="Groq" src="https://img.shields.io/badge/Groq-Whisper%20%2B%20gpt--oss--120b-F55036?style=flat-square">
   <img alt="FAISS" src="https://img.shields.io/badge/RAG-FAISS%20%7C%20BM25-0467DF?style=flat-square">
-  <img alt="Languages" src="https://img.shields.io/badge/Languages-EN%20%C2%B7%20HI%20%C2%B7%20PA%20%C2%B7%20MR-D9A441?style=flat-square">
+  <img alt="Languages" src="https://img.shields.io/badge/Languages-EN%20%C2%B7%20HI%20%C2%B7%20PA%20%C2%B7%20MR%20%C2%B7%20BN%20%C2%B7%20TE%20%C2%B7%20TA%20%C2%B7%20GU%20%C2%B7%20KN-D9A441?style=flat-square">
   <img alt="Knowledge" src="https://img.shields.io/badge/Knows-18%20crops%20%C2%B7%2010%20schemes-2EA44F?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/License-MIT-lightgrey?style=flat-square">
 </p>
@@ -100,7 +101,7 @@ field, may not read comfortably, and has never used an AI app.
 
 | On the screen | Why it's there |
 |---|---|
-| **"Choose your language" on the first visit** — asked in all four scripts at once | Nobody knows the farmer's language yet; the choice is then remembered on the phone |
+| **"Choose your language" on the first visit** — each of the nine written in its own script | Nobody knows the farmer's language yet; the choice is then remembered on the phone |
 | **One big microphone** — labelled बोलने के लिए दबाएँ, ਬੋਲਣ ਲਈ ਦਬਾਓ, बोलण्यासाठी दाबा… | Speaking is the main way in. A full-screen recorder shows a live waveform and a red *Tap to stop* |
 | **Plain-language mic errors** | "Microphone permission is blocked — allow it, or type" instead of a silent, broken button |
 | **Answers that talk back** | Every reply is read aloud by itself; *Listen* plays, pauses and resumes |
@@ -112,13 +113,15 @@ field, may not read comfortably, and has never used an AI app.
 | **WhatsApp and Copy on every answer** | Advice is shared the way farmers already share things |
 | **📍 Your village in the top bar** | Typed once or taken from GPS, then used for every weather question |
 | **Installable, opens offline** | *Add to home screen* like an app; the screen opens without signal and says when answers need the internet |
-| **A KVK reminder on every page** | "For exact doses, check with your nearest Krishi Vigyan Kendra" — in all four languages |
+| **A KVK reminder on every page** | "For exact doses, check with your nearest Krishi Vigyan Kendra" — in every language |
 
 ## ✨ Highlights
 
 | | |
 |---|---|
-| 🎙️ **Voice-first, 4 languages** | Whisper-large-v3 with the language forced to the farmer's choice; the whole interface (78 messages) switches between English, Hindi, Punjabi and Marathi |
+| 🎙️ **Voice-first, 9 languages** | English, हिंदी, ਪੰਜਾਬੀ, मराठी, বাংলা, తెలుగు, தமிழ், ગુજરાતી, ಕನ್ನಡ — Whisper-large-v3 with the language forced to the farmer's choice, the whole interface translated, the answer written and spoken back. Adding a language is adding one file in `app/locales/` |
+| 🔢 **No invented doses** | Every number in an answer must appear in the facts it was written from. A wrong one is sent back for correction; if it stays wrong, that sentence is dropped before the farmer sees or hears it |
+| 👂 **The farmer's words win** | If speech recognition or the model misreads a crop, age or scheme, the word the farmer actually said decides. An age nobody can confirm is asked again, never guessed |
 | 💬 **A real conversation** | Chat thread with a typing indicator; follow-ups like *"40 days"* or *"Nashik"* complete the question that was asked back |
 | 🌐 **A web app and a JSON API** | A hand-built, framework-free web app (installable, offline shell) on a FastAPI backend — `/api/ask`, `/api/voice`, `/api/speak` — so a WhatsApp bot or an Android app can use the same brain |
 | 🧭 **Agentic tool use** | A LangChain ReAct `AgentExecutor` picks only the tools a question needs — crop knowledge, live weather, scheme search — with a deterministic fallback |
@@ -324,12 +327,13 @@ a browser test that presses every button of the web app in a real Chrome:
 
 ```mermaid
 pie showData
-    title 432 automated checks, all passing
+    title 551 automated checks, all passing
+    "Nine languages, number check, privacy" : 117
     "Crop & scheme knowledge base" : 92
     "Spray / irrigate verdicts" : 50
     "Scheme eligibility" : 28
     "Voice journeys in 4 languages" : 80
-    "Every button, in a real browser" : 37
+    "Every button, in a real browser" : 39
     "LangChain agent + fallback" : 34
     "4-language interface" : 34
     "Web API" : 23
@@ -343,6 +347,7 @@ pie showData
 |---|---|
 | `e2e/buttons.test.js` | Every button pressed in Chrome: language sheet and switch, theme, village sheet + GPS, examples, Send/Enter, one-tap ask-back replies, the spray / irrigate verdict card, the schemes checker (5 taps → results → *Ask about it*), Listen play/pause/resume, Copy, WhatsApp, details, Retry after a failure, the mic with a **real spoken Hindi question**, Cancel/Esc, New conversation, phone layout, `?lang=` links, offline shell |
 | `test_web_api.py` | The JSON API: ask-backs and `pending`, crop / weather / scheme cards, bad input refused politely, MP3 voice, rate limiting |
+| `test_languages.py` | Every language file is complete and in its own script; questions in each language reach the right tool; real mishearings (*চল্লিষ*, *నలభయ* for "forty") are read correctly or asked again; a dose that is not in the facts never gets through; repeated questions cost no quota; privacy page, security headers, licensed voice and weather |
 | `test_voice_languages.py` | The Render build with a faked Groq: voice in 4 languages, every ask-back, failure paths, the chat thread |
 | `test_langchain_agent.py` | The agent picks exactly the right tools for 9 intents; the fallback takes over when the agent misbehaves |
 | `test_eligibility.py` | Farmer profiles from the scheme documents (small owner in Maharashtra, tenant in Punjab, large owner, government pensioner, farmer over 40, no land); all 216 answer sets × 10 schemes complete in 4 languages; the papers follow the state; the API refuses incomplete or unknown answers; "which schemes can I get?" opens the checker in every language, while "am I eligible for PM-KISAN?" still gets that scheme's document |
@@ -364,7 +369,7 @@ pie showData
 | **Classic screen** | [Gradio](https://gradio.app) 6.26, mounted at `/classic` on the same pipeline |
 | **Agent** | [LangChain](https://python.langchain.com) ReAct `AgentExecutor` with 3 tools · deterministic sequential orchestrator as fallback |
 | **Speech-to-text** | [Whisper](https://github.com/openai/whisper) large-v3 via [Groq](https://console.groq.com) · Whisper-small locally |
-| **Understanding + answers** | Open-weight [gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b) on Groq, falling back to gpt-oss-20b → Llama 3.3 70B · rule-based router offline |
+| **Understanding + answers** | Open-weight [gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b) on Groq, falling back to Qwen 3.8 27B → gpt-oss-20b · rule-based router offline |
 | **Retrieval** | [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) + [FAISS](https://github.com/facebookresearch/faiss) · pure-Python BM25 on the free host |
 | **Translation (offline)** | [NLLB-200 distilled 600M](https://huggingface.co/facebook/nllb-200-distilled-600M) + hand-written glossary · [IndicTrans2](https://github.com/AI4Bharat/IndicTrans2) optional |
 | **Weather** | [Open-Meteo](https://open-meteo.com) geocoding + forecast, [MET Norway](https://api.met.no) as fallback — both free, no key; forecasts cached 15 min |
@@ -422,7 +427,7 @@ an Android app can use the same brain. Interactive docs: **`/api/docs`**.
 | `POST /api/voice` | multipart: `audio` (webm / m4a / ogg / wav) + `lang`, `location`, `pending` | the same, plus `heard` — the words Whisper heard |
 | `POST /api/speak` | `{text, lang}` | MP3 |
 | `POST /api/eligibility` | `{answers: {state, land, size, age, tax}, lang}` | every scheme with `yes` / `maybe` / `no`, reasons, benefit, where to apply, papers to keep ready, text to share |
-| `GET /api/config` | — | languages, every message in 4 languages, sample questions, crop names |
+| `GET /api/config` | — | languages, every message in each language, sample questions, crop names |
 | `GET /api/health` | — | status and the engines switched on |
 
 ```bash
@@ -436,7 +441,7 @@ question travels to the client as `pending` and returns with the reply.
 
 ## 🚀 Quick start
 
-**Prerequisites:** Python 3.11, no GPU needed. A free [Groq API key](https://console.groq.com) is optional but turns on voice and the best answers in all four languages.
+**Prerequisites:** Python 3.11, no GPU needed. A free [Groq API key](https://console.groq.com) is optional but turns on voice and the best answers in all nine languages.
 
 ```bash
 git clone https://github.com/sehscape/Multilingual-Agri-AI-Agent.git
@@ -456,7 +461,7 @@ python app.py
 Open <http://127.0.0.1:7860> — the web app. The classic Gradio screen is at
 `/classic` and the API docs at `/api/docs`. Models load in the background on
 startup (15–35 s); `/api/health` shows exactly what's switched on, e.g.
-`full · voice groq whisper-large-v3 · llm groq openai/gpt-oss-120b · agent langchain · rag faiss · tts gtts · 4 languages`.
+`full · voice groq whisper-large-v3 · llm groq openai/gpt-oss-120b · agent langchain · rag faiss · tts gtts · 9 languages`.
 
 Browser tests (Node 18+ and Chrome):
 
@@ -472,7 +477,7 @@ npm run test:e2e -- http://127.0.0.1:7860/
 | Variable | Default | What it does |
 |---|---|---|
 | `GROQ_API_KEY` | — | Turns on Groq Whisper and the Groq LLM (voice + 4-language answers) |
-| `GROQ_LLM_MODELS` | `openai/gpt-oss-120b,openai/gpt-oss-20b,llama-3.3-70b-versatile` | Models tried in order; over-limit ones are skipped |
+| `GROQ_LLM_MODELS` | `openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b` | Models tried in order; over-limit ones are skipped |
 | `LITE_MODE` | `false` | `true` on the 512 MB host: no PyTorch, BM25 search |
 | `AGENT_BACKEND` | `langchain` | `langchain` (ReAct) or `sequential` |
 | `RAG_BACKEND` | `faiss` | `faiss` (semantic) or `bm25` (keyword) |
@@ -490,7 +495,7 @@ On Windows, set `PYTHONUTF8=1` so test scripts print Devanagari and Gurmukhi cle
 
 | Path | Cost | Always on | What you get |
 |---|---|---|---|
-| **Render — Lite** (`render.yaml`) | Free | ✅ sleeps when idle | Mic + answers in all 4 languages with `GROQ_API_KEY`; typed English without it |
+| **Render — Lite** (`render.yaml`) | Free | ✅ sleeps when idle | Mic + answers in all 9 languages with `GROQ_API_KEY`; typed English without it |
 | **Google Colab** (`notebooks/run_full_app_colab.ipynb`) | Free | while the tab is open | Everything, including semantic search and a local LLM |
 | **Any 2 GB+ host** (`LITE_MODE=false`) | Paid | ✅ | Everything, plus the offline fallbacks |
 
@@ -538,6 +543,7 @@ The problems that took the most thought, and what I did about them:
 │   ├── web/          FastAPI server (server.py) and the web app (static/:
 │   │                 index.html, styles.css, app.js, service worker, manifest)
 │   ├── utils/        logging, audio conversion, device detection
+│   ├── locales/      one JSON file per added language (bn, te, ta, gu, kn)
 │   ├── knowledge.py  the crops and schemes it knows — one registry for the whole app
 │   ├── config.py     every setting, read from .env
 │   └── main.py       starts the app
@@ -560,11 +566,15 @@ The problems that took the most thought, and what I did about them:
 **Known limitations**
 - Groq's free plan allows roughly 50–60 full answers a day on gpt-oss-120b before it falls back to smaller models; everyone on the live link shares one key.
 - Voice clips and question text go to Groq (GPS coordinates only go to the weather service). A production version should self-host.
-- The LLM occasionally adds a harmless-sounding step that isn't in the crop data.
+- The LLM occasionally adds a harmless-sounding step that isn't in the crop data. Its numbers are checked; its wording is not.
+- Bengali, Telugu, Tamil, Gujarati and Kannada were written without a native reader's review, and speech recognition makes more mistakes in them than in Hindi or Marathi.
+- The free weather and voice services are not licensed for commercial use. See [DEPLOY.md, *Going commercial*](DEPLOY.md#going-commercial).
 - The crop guides (18 crops) and scheme documents (10 schemes) are hand-written from standard package-of-practice guides and official scheme descriptions. Doses are general — every answer points to the local KVK — and scheme amounts change, so the documents need a yearly review. gTTS needs internet and has one voice per language.
 
 **Next**
-- [ ] Check every number in an answer against the source facts before speaking it
+- [x] Check every number in an answer against the source facts before speaking it
+- [x] Nine languages — a new one is one file
+- [ ] Native-speaker review of the five newest languages
 - [x] 18 crops and 10 schemes from one registry — a new crop is one JSON file
 - [ ] Ingest scheme updates from the official PDFs with page-level citations
 - [ ] Pest and disease names in the translation glossary

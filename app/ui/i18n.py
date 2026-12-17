@@ -9,17 +9,21 @@ Keep every key present in all four languages — scripts/test_i18n.py checks it.
 """
 from __future__ import annotations
 
-from app import knowledge
+from app import knowledge, locales
 
 # Picker labels — exactly as shown on the page — and their language codes.
 # Each language is written in its own script first, so a farmer finds theirs
 # at a glance. (Flag emoji were dropped: Windows shows them as "GB" / "IN".)
-LANG_CHOICES = [
+BASE_CHOICES = [   # written out in this file; the classic screen offers these
     ("English", "en"),
     ("हिंदी Hindi", "hi"),
     ("ਪੰਜਾਬੀ Punjabi", "pa"),
     ("मराठी Marathi", "mr"),
 ]
+# …and the languages that have a file of their own in app/locales/.
+LANG_CHOICES = BASE_CHOICES + [(f"{loc['native']} {loc['name']}", code)
+                               for code, loc in locales.extra().items()]
+BASE_CODES = tuple(code for _, code in BASE_CHOICES)
 LANG_CODES = tuple(code for _, code in LANG_CHOICES)
 DEFAULT_LANG = "en"
 
@@ -238,17 +242,14 @@ STRINGS: dict[str, dict[str, str]] = {
     # answer every language.
     "hero_body_voice": {
         "en": "Tap the microphone and ask about your crop, the weather over your field, "
-              "or a government scheme — in Hindi, Punjabi, Marathi or English. The answer "
-              "is spoken back in your language.",
+              "or a government scheme — in your own language. The answer is spoken back "
+              "to you.",
         "hi": "माइक दबाइए और अपनी फसल, खेत के मौसम या किसी सरकारी योजना के बारे में "
-              "पूछिए — हिन्दी, पंजाबी, मराठी या अंग्रेज़ी में। जवाब आपकी भाषा में बोलकर "
-              "सुनाया जाएगा।",
-        "pa": "ਮਾਈਕ ਦਬਾਓ ਅਤੇ ਆਪਣੀ ਫ਼ਸਲ, ਖੇਤ ਦੇ ਮੌਸਮ ਜਾਂ ਕਿਸੇ ਸਰਕਾਰੀ ਸਕੀਮ ਬਾਰੇ ਪੁੱਛੋ — "
-              "ਹਿੰਦੀ, ਪੰਜਾਬੀ, ਮਰਾਠੀ ਜਾਂ ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ। ਜਵਾਬ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਬੋਲ ਕੇ "
-              "ਸੁਣਾਇਆ ਜਾਵੇਗਾ।",
+              "अपनी भाषा में पूछिए। जवाब बोलकर सुनाया जाएगा।",
+        "pa": "ਮਾਈਕ ਦਬਾਓ ਅਤੇ ਆਪਣੀ ਫ਼ਸਲ, ਖੇਤ ਦੇ ਮੌਸਮ ਜਾਂ ਕਿਸੇ ਸਰਕਾਰੀ ਸਕੀਮ ਬਾਰੇ "
+              "ਆਪਣੀ ਭਾਸ਼ਾ ਵਿੱਚ ਪੁੱਛੋ। ਜਵਾਬ ਬੋਲ ਕੇ ਸੁਣਾਇਆ ਜਾਵੇਗਾ।",
         "mr": "माइक दाबा आणि तुमचे पीक, शेतातील हवामान किंवा एखाद्या सरकारी योजनेबद्दल "
-              "विचारा — हिंदी, पंजाबी, मराठी किंवा इंग्रजीत. उत्तर तुमच्या भाषेत बोलून "
-              "ऐकवले जाईल.",
+              "तुमच्या भाषेत विचारा. उत्तर बोलून ऐकवले जाईल.",
     },
     "mic_note_auto": {  # {language} = the chosen language's name
         "en": "Tap the microphone, ask in {language}, then tap stop. The answer plays by itself.",
@@ -885,6 +886,14 @@ STRINGS: dict[str, dict[str, str]] = {
         "pa": "ਤੁਹਾਡੀ ਲੋਕੇਸ਼ਨ ਨਹੀਂ ਮਿਲੀ। ਕਿਰਪਾ ਕਰਕੇ ਪਿੰਡ ਦਾ ਨਾਮ ਲਿਖੋ।",
         "mr": "तुमचे ठिकाण मिळाले नाही. कृपया गावाचे नाव लिहा.",
     },
+    "web_consent": {
+        "en": "To answer you, your question and voice are sent to our AI service.",
+        "hi": "जवाब देने के लिए आपका सवाल और आवाज़ हमारी AI सेवा को भेजे जाते हैं।",
+        "pa": "ਜਵਾਬ ਦੇਣ ਲਈ ਤੁਹਾਡਾ ਸਵਾਲ ਅਤੇ ਆਵਾਜ਼ ਸਾਡੀ AI ਸੇਵਾ ਨੂੰ ਭੇਜੇ ਜਾਂਦੇ ਹਨ।",
+        "mr": "उत्तर देण्यासाठी तुमचा प्रश्न आणि आवाज आमच्या AI सेवेला पाठवला जातो.",
+    },
+    "web_privacy": {"en": "Privacy", "hi": "गोपनीयता", "pa": "ਪਰਦੇਦਾਰੀ", "mr": "गोपनीयता"},
+    "web_terms": {"en": "Terms", "hi": "शर्तें", "pa": "ਸ਼ਰਤਾਂ", "mr": "अटी"},
     "web_days": {"en": "days", "hi": "दिन", "pa": "ਦਿਨ", "mr": "दिवस"},
     "web_day_of": {  # {days} of {total}
         "en": "Day {days} of {total}", "hi": "{total} में से दिन {days}",
@@ -903,10 +912,19 @@ STRINGS: dict[str, dict[str, str]] = {
     },
 }
 
+for _code, _loc in locales.extra().items():
+    for _key, _text in _loc["strings"].items():
+        STRINGS[_key][_code] = _text
+    for _names in LANG_NAMES.values():
+        _names[_code] = _loc["name"]
+for _code, _loc in locales.extra().items():
+    LANG_NAMES[_code] = {**LANG_NAMES["en"], _code: _loc["native"]}
+
 # Crop names as a farmer says them, per language (from the crop guides).
 CROP_NAMES = knowledge.crop_names()
 
-_AND = {"en": "and", "hi": "और", "pa": "ਅਤੇ", "mr": "आणि"}
+_AND = {"en": "and", "hi": "और", "pa": "ਅਤੇ", "mr": "आणि",
+        **{code: loc["and"] for code, loc in locales.extra().items()}}
 
 
 def spoken_list(items: list[str], lang: str) -> str:
@@ -918,7 +936,7 @@ def spoken_list(items: list[str], lang: str) -> str:
 
 # The lists inside the messages come from the knowledge base, so a new crop
 # guide or scheme document shows up in them without touching this file.
-for _lang in ("en", "hi", "pa", "mr"):
+for _lang in LANG_CODES:
     _fill = {
         "{count}": str(len(CROP_NAMES)),
         "{crops}": spoken_list([names[_lang] for names in CROP_NAMES.values()], _lang),
@@ -954,6 +972,7 @@ SPOKEN_EXAMPLES = {
         "पीएम किसान योजनेसाठी कोणती कागदपत्रे लागतात?",
         "माझ्या कांद्याची पाने पिवळी पडत आहेत.",
     ],
+    **{code: loc["examples"] for code, loc in locales.extra().items()},
 }
 
 

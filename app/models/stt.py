@@ -19,6 +19,7 @@ from abc import ABC, abstractmethod
 from typing import Optional
 
 from app.config import WHISPER_MODEL_ID
+from app import locales
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -215,6 +216,7 @@ _GROQ_STT_PROMPTS: dict[str, str] = {
     "en": "A farmer asks about wheat, paddy, cotton, sugarcane, soybean, chickpea, "
           "mustard, potato, onion, tomato, maize, fertilizer, urea, irrigation, rain, "
           "weather, pests and government schemes like PM-KISAN and PM-KUSUM.",
+    **{code: loc["stt_prompt"] for code, loc in locales.extra().items()},
 }
 
 # What Whisper tends to "hear" in silence or noise.
@@ -226,7 +228,7 @@ _SILENCE_PHRASES = {
 
 def _clean_words(text: str) -> list[str]:
     import re
-    return re.findall(r"[\wऀ-੿]+", (text or "").lower())
+    return re.findall(r"[\wऀ-ൿ]+", (text or "").lower())
 
 
 def _is_degenerate(text: str) -> bool:

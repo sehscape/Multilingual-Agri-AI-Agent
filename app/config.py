@@ -72,9 +72,13 @@ USE_STUB_LLM: bool = os.getenv("USE_STUB_LLM", "false").lower() == "true"
 USE_STUB_RAG: bool = os.getenv("USE_STUB_RAG", "false").lower() == "true"
 
 # ─── Weather API ──────────────────────────────────────────────────────────────
-WEATHER_API_URL: str = os.getenv("WEATHER_API_URL", "https://api.open-meteo.com/v1/forecast")
+# Open-Meteo's free API is for non-commercial use. A paid key moves both calls
+# to the customer servers.
+OPEN_METEO_API_KEY: str = os.getenv("OPEN_METEO_API_KEY", "").strip()
+_OM = "customer-" if OPEN_METEO_API_KEY else ""
+WEATHER_API_URL: str = os.getenv("WEATHER_API_URL", f"https://{_OM}api.open-meteo.com/v1/forecast")
 GEOCODING_API_URL: str = os.getenv(
-    "GEOCODING_API_URL", "https://geocoding-api.open-meteo.com/v1/search"
+    "GEOCODING_API_URL", f"https://{_OM}geocoding-api.open-meteo.com/v1/search"
 )
 
 # ─── RAG ──────────────────────────────────────────────────────────────────────
@@ -123,7 +127,7 @@ GROQ_API_URL: str = os.getenv("GROQ_API_URL", "https://api.groq.com/openai/v1")
 GROQ_LLM_MODELS: list[str] = [
     m.strip() for m in os.getenv(
         "GROQ_LLM_MODELS",
-        "openai/gpt-oss-120b,openai/gpt-oss-20b,llama-3.3-70b-versatile",
+        "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b",
     ).split(",") if m.strip()
 ]
 GROQ_STT_MODEL: str = os.getenv("GROQ_STT_MODEL", "whisper-large-v3")
@@ -179,3 +183,12 @@ AGENT_INTENTS = [
     "multiple",
     "unknown",
 ]
+
+# ─── Selling it: who runs the site, and licensed services ────────────────────
+# Shown on /privacy and /terms.
+BUSINESS_NAME: str = os.getenv("BUSINESS_NAME", "").strip()
+CONTACT_EMAIL: str = os.getenv("CONTACT_EMAIL", "").strip()
+# Google Cloud Text-to-Speech, the licensed voice. With a key it replaces gTTS.
+GOOGLE_TTS_API_KEY: str = os.getenv("GOOGLE_TTS_API_KEY", "").strip()
+if GOOGLE_TTS_API_KEY:
+    TTS_ENGINE = "google"

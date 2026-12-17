@@ -13,6 +13,7 @@ from app.config import (
     LLM_MODEL_ID, LOCAL_LLM_MODEL_ID, MAX_NEW_TOKENS, TEMPERATURE,
     HF_TOKEN, USE_HF_INFERENCE_API, USE_STUB_LLM,
 )
+from app import locales
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -202,7 +203,9 @@ class StubLLM(BaseLLM):
         "ਦਸ": 10, "ਵੀਹ": 20, "ਪੱਚੀ": 25, "ਤੀਹ": 30, "ਪੈਂਤੀ": 35, "ਚਾਲੀ": 40,
         "ਪੰਜਤਾਲੀ": 45, "ਪੰਜਾਹ": 50, "ਸੱਠ": 60,
     }
-    _DAY_WORDS = "(?:days?|दिन|दिवस|ਦਿਨ)"
+    _DAY_WORDS = "(?:" + "|".join(
+        ("days?", "दिन", "दिवस", "ਦਿਨ", "நாள்", "நாட்க", "రోజు")
+        + tuple(loc["day_word"] for loc in locales.extra().values())) + ")"
     _INDIC_DIGITS = str.maketrans("०१२३४५६७८९੦੧੨੩੪੫੬੭੮੯", "01234567890123456789")
 
     @classmethod
@@ -310,11 +313,15 @@ class StubLLM(BaseLLM):
             (city for city, names in self._REG_CITIES.items()
              if any(n in query for n in names)), None)
 
-        needs_weather = has(self._WEATHER_KW) or has(self._REG_WEATHER_KW)
+        needs_weather = (has(self._WEATHER_KW) or has(self._REG_WEATHER_KW)
+                         or has(locales.keywords("weather")))
         needs_scheme = (has(self._SCHEME_KW) or has(self._REG_SCHEME_KW)
+                        or has(locales.keywords("scheme"))
                         or knowledge.names_a_scheme(query))
         needs_crop_info = crop is not None or has(self._CROP_TOPIC_KW) or has(
-            self._REG_FERT_KW + self._REG_PEST_KW + self._REG_IRRIG_KW)
+            self._REG_FERT_KW + self._REG_PEST_KW + self._REG_IRRIG_KW
+            + locales.keywords("fertilizer") + locales.keywords("pest")
+            + locales.keywords("irrigation"))
         # A place is only ever used for the weather lookup, so a question that
         # names one but matches nothing else is treated as a weather question —
         # this rescues short or garbled voice transcripts ("नाशिक ... का?").

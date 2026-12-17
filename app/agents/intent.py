@@ -23,7 +23,7 @@ def extract_intent(state: AgentState, llm: BaseLLM) -> AgentState:
 
     try:
         raw = llm.generate(prompt)
-        logger.info("Intent raw response: %.300s", raw)
+        logger.debug("Intent raw response: %.300s", raw)
 
         # Strip markdown code fences if LLM wraps the JSON
         json_match = re.search(r"\{.*\}", raw, re.DOTALL)

@@ -4,24 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Agri Assistant — farm advice in your language</title>
-  <meta name="description" content="Ask about your crop, the weather over your field or a government scheme — in English, Hindi, Punjabi or Marathi — and hear the answer spoken back.">
+  <meta name="description" content="Ask about your crop, the weather over your field or a government scheme — in English or eight Indian languages — and hear the answer spoken back.">
   <meta name="theme-color" content="#F6F7F2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#07110C" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="Agri Assistant — farm advice in your language">
-  <meta property="og:description" content="Voice-first farm advice in English, हिंदी, ਪੰਜਾਬੀ and मराठी.">
+  <meta property="og:description" content="Voice-first farm advice in English, हिंदी, ਪੰਜਾਬੀ, मराठी, বাংলা, తెలుగు, தமிழ், ગુજરાતી and ಕನ್ನಡ.">
   <meta property="og:image" content="/static/icon-512.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Gurmukhi:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/static/styles.css?v=2.2">
-  <script>
-    // Theme before first paint, so a dark-mode visitor never sees a white flash.
-    try { const t = localStorage.getItem("ag_theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-  </script>
-  <script src="/static/app.js?v=2.2" defer></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Gurmukhi:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/static/styles.css?v=3.0">
+  <script src="/static/theme.js"></script>
+  <script src="/static/app.js?v=3.0" defer></script>
 </head>
 <body>
   <!-- Icons -->
@@ -66,7 +63,6 @@
       <button class="pill pill--place" id="placeBtn" type="button">
         <svg class="ic"><use href="#i-pin"/></svg><span id="placeLabel" data-i18n="web_add_village">Add your village</span>
       </button>
-      <div class="langs" id="langs" role="radiogroup" aria-label="Language"></div>
       <button class="pill pill--lang" id="langBtn" type="button" aria-haspopup="dialog">
         <svg class="ic"><use href="#i-globe"/></svg><span id="langLabel">English</span>
       </button>
@@ -93,6 +89,8 @@
         <p class="suggest-title" data-i18n="eyebrow_try">Try asking</p>
         <div class="chips" id="examples"></div>
       </div>
+      <p class="legal"><span data-i18n="web_consent"></span>
+        <a href="/privacy" data-i18n="web_privacy">Privacy</a> · <a href="/terms" data-i18n="web_terms">Terms</a></p>
     </section>
 
     <section class="thread" id="thread" aria-live="polite"></section>

@@ -8,6 +8,8 @@ once, by hand, and never left to the model.
 """
 from __future__ import annotations
 
+from app import locales
+
 # Section labels of the rule-based English answer (app/models/llm.py).
 HEADINGS: dict[str, dict[str, str]] = {
     "Situation": {"hi": "स्थिति", "mr": "सद्यस्थिती", "pa": "ਸਥਿਤੀ"},
@@ -76,8 +78,13 @@ STAGES: dict[str, dict[str, str]] = {
     "Bunch Development": {"hi": "घौद बढ़ना", "mr": "घड पोसणे", "pa": "ਗੁੱਛਾ ਵਧਣਾ"},
 }
 
+for _code, _loc in locales.extra().items():
+    for _stage, _word in _loc["stages"].items():
+        STAGES[_stage][_code] = _word
+
 _STAGE_WORD = {"hi": "अवस्था", "mr": "अवस्था", "pa": "ਅਵਸਥਾ"}
-_DAYS = {"hi": "दिन", "mr": "दिवस", "pa": "ਦਿਨ"}
+_DAYS = {"hi": "दिन", "mr": "दिवस", "pa": "ਦਿਨ",
+         **{code: loc["day_word"] for code, loc in locales.extra().items()}}
 
 
 def stage_name(name: str, lang: str) -> str | None:

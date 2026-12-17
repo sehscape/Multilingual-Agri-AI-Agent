@@ -17,7 +17,7 @@ from typing import Optional
 
 import requests
 
-from app.config import GEOCODING_API_URL, WEATHER_API_URL
+from app.config import GEOCODING_API_URL, OPEN_METEO_API_KEY, WEATHER_API_URL
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -38,6 +38,7 @@ _WMO_DESCRIPTIONS: dict[int, str] = {
 }
 
 _REQUEST_TIMEOUT = 10  # seconds
+_KEY = {"apikey": OPEN_METEO_API_KEY} if OPEN_METEO_API_KEY else {}
 
 # Forecasts barely change within a quarter of an hour, and farmers ask about
 # the same few places again and again: reuse them instead of calling out.
@@ -60,7 +61,7 @@ def _parse_coords(location: str) -> Optional[tuple[float, float]]:
 def _search_place(name: str) -> list[dict]:
     resp = requests.get(
         GEOCODING_API_URL,
-        params={"name": name, "count": 10, "language": "en", "format": "json"},
+        params={"name": name, "count": 10, "language": "en", "format": "json", **_KEY},
         timeout=_REQUEST_TIMEOUT,
     )
     resp.raise_for_status()
@@ -95,10 +96,10 @@ def _geocode(location: str) -> Optional[tuple[float, float, str]]:
             if results:
                 break
     except Exception as exc:
-        logger.error("Geocoding error for '%s': %s", location, exc)
+        logger.error("Geocoding failed: %s", type(exc).__name__)   # the URL may hold the key
         raise GeocodingUnavailable(str(exc)) from exc
     if not results:
-        logger.warning("Geocoding found no results for '%s'", location)
+        logger.debug("Geocoding found no results for '%s'", location)
         found = None
     else:
         r = next((x for x in results if x.get("country_code") == "IN"), results[0])
@@ -143,13 +144,14 @@ def _fetch_forecast(lat: float, lon: float) -> Optional[dict]:
         ],
         "timezone": "auto",
         "forecast_days": 4,
+        **_KEY,
     }
     try:
         resp = requests.get(WEATHER_API_URL, params=params, timeout=_REQUEST_TIMEOUT)
         resp.raise_for_status()
         return {**resp.json(), "source": "Open-Meteo"}
     except Exception as exc:
-        logger.error("Open-Meteo forecast error: %s", exc)
+        logger.error("Open-Meteo forecast failed: %s", type(exc).__name__)
         return None
 
 
@@ -423,7 +425,7 @@ def get_weather_context(location: Optional[str]) -> tuple[Optional[dict], str]:
     coords = _parse_coords(location)
     if coords:
         lat, lon = coords
-        display = f"the farmer's location ({lat:.2f}, {lon:.2f})"
+        display = "the farmer's location"   # no coordinates: this text reaches the LLM
     else:
         try:
             geo = _geocode(location)
@@ -434,12 +436,12 @@ def get_weather_context(location: Optional[str]) -> tuple[Optional[dict], str]:
             return None, (f"Could not find location '{location}'. "
                           "Please check the spelling or try a nearby city.")
         lat, lon, display = geo
-    logger.info("Resolved '%s' → %s (%.4f, %.4f)", location, display, lat, lon)
+    logger.debug("Resolved '%s' → %s (%.4f, %.4f)", location, display, lat, lon)
 
     raw = _forecast(lat, lon)
     if raw is None:
         return None, f"Weather data is temporarily unavailable for {display}. Please try again later."
 
     summary = _format_weather(display, raw)
-    logger.info("Weather fetched successfully for %s", display)
+    logger.debug("Weather fetched successfully for %s", display)
     return raw, summary

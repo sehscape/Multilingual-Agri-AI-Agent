@@ -27,6 +27,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Optional
 
+from app import locales
+
 KINDS = ("spray", "irrigate")
 _RAIN_CODES = {51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99}
 _STORM_CODES = {95, 96, 99}
@@ -181,10 +183,13 @@ _DAY_PARTS = {  # (until hour, word)
     "hi": ((4, "रात"), (11, "सुबह"), (15, "दोपहर"), (19, "शाम"), (24, "रात")),
     "mr": ((4, "रात्री"), (11, "सकाळी"), (15, "दुपारी"), (19, "संध्याकाळी"), (24, "रात्री")),
     "pa": ((4, "ਰਾਤ"), (11, "ਸਵੇਰੇ"), (15, "ਦੁਪਹਿਰ"), (19, "ਸ਼ਾਮ"), (24, "ਰਾਤ")),
+    **{code: loc["day_parts"] for code, loc in locales.extra().items()},
 }
 _DAYS = {"en": ("today", "tomorrow"), "hi": ("आज", "कल"), "mr": ("आज", "उद्या"),
-         "pa": ("ਅੱਜ", "ਕੱਲ੍ਹ")}
-_O_CLOCK = {"hi": "बजे", "mr": "वाजता", "pa": "ਵਜੇ"}
+         "pa": ("ਅੱਜ", "ਕੱਲ੍ਹ"),
+         **{code: loc["days"] for code, loc in locales.extra().items()}}
+_O_CLOCK = {"hi": "बजे", "mr": "वाजता", "pa": "ਵਜੇ",
+            **{code: loc["o_clock"] for code, loc in locales.extra().items()}}
 
 
 def say_time(when, now: datetime, lang: str) -> str:
